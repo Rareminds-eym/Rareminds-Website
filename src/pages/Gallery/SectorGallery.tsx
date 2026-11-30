@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Image as ImageIcon, Maximize, Pause, Play, Search, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabaseClient";
+import { resolveGalleryMediaUrl } from "@/lib/mediaUrl";
 import "./galleryPage.css";
 
 /**
@@ -38,7 +39,6 @@ export type SectorItem = {
   thumbnail_url: string | null;
   video_provider: "youtube" | "vimeo" | "hosted" | null;
   subtitles_url: string | null;
-  duration_seconds: number | null;
   event_year: number | null;
   category: string | null;
   organization_name: string | null;
@@ -61,7 +61,7 @@ type Props = { sector: string };
 
 const ITEM_COLUMNS =
   "id, media_type, title, caption, alt_text, image_url, video_url, thumbnail_url, " +
-  "video_provider, subtitles_url, duration_seconds, event_year, institution_type, " +
+  "video_provider, subtitles_url, event_year, institution_type, " +
   "organization_name, location";
 
 const timeFormat = (seconds: number) => {
@@ -98,6 +98,36 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [failedItemImages, setFailedItemImages] = useState<Record<string, boolean>>({});
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`gallery-sector-live-${sector}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "gallery_items" },
+        () => setRefreshTick((t) => t + 1)
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "gallery_item_sectors" },
+        () => setRefreshTick((t) => t + 1)
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "gallery_sectors" },
+        () => setRefreshTick((t) => t + 1)
+      )
+      .subscribe();
+
+    const onFocus = () => setRefreshTick((t) => t + 1);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      supabase.removeChannel(channel);
+    };
+  }, [sector]);
 
   /* filters */
   const [tab, setTab] = useState<"all" | "photo" | "video">("all");
@@ -164,12 +194,19 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                   title: String(it.title ?? ""),
                   caption: (it.caption as string | null) ?? null,
                   alt_text: (it.alt_text as string | null) ?? null,
-                  image_url: (it.image_url as string | null) ?? null,
-                  video_url: (it.video_url as string | null) ?? null,
-                  thumbnail_url: (it.thumbnail_url as string | null) ?? null,
+                  image_url: it.image_url
+                    ? resolveGalleryMediaUrl(it.image_url as string)
+                    : null,
+                  video_url: it.video_url
+                    ? resolveGalleryMediaUrl(it.video_url as string)
+                    : null,
+                  thumbnail_url: it.thumbnail_url
+                    ? resolveGalleryMediaUrl(it.thumbnail_url as string)
+                    : null,
                   video_provider: (it.video_provider as SectorItem["video_provider"]) ?? null,
-                  subtitles_url: (it.subtitles_url as string | null) ?? null,
-                  duration_seconds: (it.duration_seconds as number | null) ?? null,
+                  subtitles_url: it.subtitles_url
+                    ? resolveGalleryMediaUrl(it.subtitles_url as string)
+                    : null,
                   event_year: (it.event_year as number | null) ?? null,
                   category: (it.institution_type as string | null) ?? null,
                   organization_name: (it.organization_name as string | null) ?? null,
@@ -197,7 +234,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
     return () => {
       cancelled = true;
     };
-  }, [sector]);
+  }, [sector, refreshTick]);
 
   /* reset pagination whenever filters change */
   // biome-ignore lint/correctness/useExhaustiveDependencies: Filter changes intentionally reset the current page.
@@ -415,30 +452,51 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                   >
                     <img
                       className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
-                      src={it.thumbnail_url ?? it.image_url ?? "/gallery/media-01.jpg"}
+                      src={it.thumbnail_url ?? it.image_url ?? ""}
                       alt={it.alt_text ?? it.title}
                       loading="lazy"
                       onError={(e) => {
                         const img = e.currentTarget;
-                        if (!img.dataset.fallback) {
+                        if (!img.dataset.fallback && it.image_url && it.image_url !== img.src) {
                           img.dataset.fallback = "1";
-                          if (it.image_url && it.image_url !== img.src) img.src = it.image_url;
-                          else img.src = "/gallery/media-01.jpg";
-                        } else img.classList.add("invisible");
+                          img.src = it.image_url;
+                        } else {
+                          img.classList.add("invisible");
+                          setFailedItemImages((prev) => ({ ...prev, [it.id]: true }));
+                        }
                       }}
                     />
                     <span className="absolute left-[10px] top-[10px] z-[2] rounded-full bg-[rgba(17,17,17,0.82)] px-3 py-[5px] text-[11px] leading-[1.2] tracking-[0.02em] text-white">
                       {it.media_type === "video" ? "Video" : "Photo"}
                     </span>
                     {it.media_type === "video" ? (
-                      <span className="absolute left-1/2 top-1/2 flex h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[rgba(255,255,255,0.92)] text-[#111] transition-[transform,background-color] duration-300 group-hover:scale-[1.08] group-hover:bg-white">
+                      <span className="absolute left-1/2 top-1/2 z-[2] flex h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[rgba(255,255,255,0.92)] text-[#111] transition-[transform,background-color] duration-300 group-hover:scale-[1.08] group-hover:bg-white">
                         <Play size={18} className="ml-0.5" />
                       </span>
                     ) : null}
+                    {(it.organization_name || it.location || it.event_year) ? (
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] bg-gradient-to-t from-black/85 via-black/50 to-transparent px-3 pb-2.5 pt-8 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        {it.organization_name ? (
+                          <p className="truncate text-[12.5px] font-medium leading-tight text-white">
+                            {it.organization_name}
+                          </p>
+                        ) : null}
+                        {(it.location || it.event_year) ? (
+                          <p className="mt-0.5 truncate text-[11.5px] leading-tight text-gray-200">
+                            {[it.location, it.event_year].filter(Boolean).join(" • ")}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </button>
-                  <h3 className="mt-[10px] text-[13.5px] leading-[1.35] text-gray-900">
+                  <h3 className="mt-[10px] text-[13.5px] font-medium leading-[1.35] text-gray-900">
                     {it.title}
                   </h3>
+                  {(it.organization_name || it.location || it.event_year) ? (
+                    <p className="mt-0.5 truncate text-[12px] leading-[1.35] text-gray-500 md:hidden">
+                      {[it.organization_name, it.location, it.event_year].filter(Boolean).join(" • ")}
+                    </p>
+                  ) : null}
                 </motion.article>
               ))
             )}
@@ -453,12 +511,12 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
             >
               <button
                 type="button"
-                className="flex min-w-28 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-[10px] border border-gray-200 bg-white px-[26px] py-3 text-[15px] font-medium leading-[1.2] text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color,opacity] duration-200 enabled:hover:border-[#e3c583] enabled:hover:bg-[#fffdf6] enabled:hover:shadow-[0_2px_8px_rgba(227,197,131,0.45)] enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]"
+                className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-gray-200 bg-white px-5 text-[15px] font-medium leading-none text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color,opacity] duration-200 enabled:hover:border-[#e3c583] enabled:hover:bg-[#fffdf6] enabled:hover:shadow-[0_2px_8px_rgba(227,197,131,0.45)] enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]"
                 disabled={page === 1}
                 onClick={() => goToPage(page - 1)}
                 aria-label="Previous page"
               >
-                <ChevronLeft size={13} />
+                <ChevronLeft size={15} />
                 <span>Previous</span>
               </button>
 
@@ -466,7 +524,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                 <button
                   key={n}
                   type="button"
-                  className={`min-w-[46px] cursor-pointer rounded-[10px] border border-gray-200 bg-white px-0 py-3 text-[15px] text-gray-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow] duration-200 hover:border-[#e3c583] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]${n === page ? " min-w-9 cursor-default border-0 bg-transparent px-1 font-medium text-gray-700 shadow-none" : ""}`}
+                  className={`inline-flex h-11 min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-gray-200 bg-white px-3 text-[15px] text-gray-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow] duration-200 hover:border-[#e3c583] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]${n === page ? " min-w-9 cursor-default border-0 bg-transparent px-1 font-medium text-gray-700 shadow-none" : ""}`}
                   aria-current={n === page ? "page" : undefined}
                   aria-label={n === page ? `Page ${n}, current page` : `Go to page ${n}`}
                   onClick={() => goToPage(n)}
@@ -477,13 +535,13 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
 
               <button
                 type="button"
-                className="flex min-w-28 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-[10px] border border-gray-200 bg-white px-[26px] py-3 text-[15px] font-medium leading-[1.2] text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color,opacity] duration-200 enabled:hover:border-[#e3c583] enabled:hover:bg-[#fffdf6] enabled:hover:shadow-[0_2px_8px_rgba(227,197,131,0.45)] enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]"
+                className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-gray-200 bg-white px-5 text-[15px] font-medium leading-none text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color,opacity] duration-200 enabled:hover:border-[#e3c583] enabled:hover:bg-[#fffdf6] enabled:hover:shadow-[0_2px_8px_rgba(227,197,131,0.45)] enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]"
                 disabled={page === pageCount}
                 onClick={() => goToPage(page + 1)}
                 aria-label="Next page"
               >
                 <span>Next</span>
-                <ChevronRight size={13} />
+                <ChevronRight size={15} />
               </button>
             </nav>
           ) : null}
@@ -718,7 +776,7 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
           options={p.sectorOptions}
           z={4}
         />
-        <Drop label="Names" value={p.name} options={p.options.names} onChange={p.setName} z={3} />
+        <Drop label="Name/Organization" value={p.name} options={p.options.names} onChange={p.setName} z={3} />
         <Drop label="Years" value={p.year} options={p.options.years} onChange={p.setYear} z={2} />
         <Drop
           label="Locations"
@@ -886,6 +944,52 @@ const BackCta: React.FC = () => (
 /* lightbox                                                            */
 /* ------------------------------------------------------------------ */
 
+const getEmbedVideoUrl = (
+  provider: SectorItem["video_provider"],
+  rawUrl: string | null,
+): string | null => {
+  if (!rawUrl || !provider || provider === "hosted") return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+
+    if (provider === "youtube") {
+      let id: string | null = null;
+      if (host === "youtu.be") {
+        id = parsed.pathname.split("/").filter(Boolean)[0] ?? null;
+      } else if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+        if (parsed.pathname === "/watch") {
+          id = parsed.searchParams.get("v");
+        } else {
+          const parts = parsed.pathname.split("/").filter(Boolean);
+          if (parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "live") {
+            id = parts[1] ?? null;
+          }
+        }
+      }
+      if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) {
+        return `https://www.youtube.com/embed/${id}?rel=0`;
+      }
+      return null;
+    }
+
+    if (provider === "vimeo") {
+      if (host === "vimeo.com" || host === "player.vimeo.com") {
+        const parts = parsed.pathname.split("/").filter(Boolean);
+        const id = host === "player.vimeo.com" && parts[0] === "video" ? parts[1] : parts[0];
+        if (id && /^\d+$/.test(id)) {
+          return `https://player.vimeo.com/video/${id}`;
+        }
+      }
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+};
+
 const Lightbox: React.FC<{
   item: SectorItem;
   index: number;
@@ -900,10 +1004,14 @@ const Lightbox: React.FC<{
     setImgBroken(false);
   }, [item.id]);
 
-  const isVideo =
-    item.media_type === "video" &&
+  const isVideoItem = item.media_type === "video";
+  const isHostedVideo =
+    isVideoItem &&
     item.video_provider === "hosted" &&
     !!item.video_url;
+  const embedUrl = isVideoItem
+    ? getEmbedVideoUrl(item.video_provider, item.video_url)
+    : null;
 
   return (
     <motion.div
@@ -918,7 +1026,7 @@ const Lightbox: React.FC<{
     >
       {/* top bar */}
       <div className="flex items-center gap-3 px-4 pb-1 pt-[14px] text-white md:px-[22px] md:pb-1.5 md:pt-[18px]">
-        <span className="shrink-0 rounded-full bg-[rgba(255,255,255,0.14)] px-3 py-[5px] text-[11px] tracking-[0.02em] text-gray-100">{isVideo ? "Video" : "Photo"}</span>
+        <span className="shrink-0 rounded-full bg-[rgba(255,255,255,0.14)] px-3 py-[5px] text-[11px] tracking-[0.02em] text-gray-100">{isVideoItem ? "Video" : "Photo"}</span>
         <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-medium">{item.title}</span>
         <span className="ml-auto hidden text-[13px] text-gray-200 sm:inline">
           {index + 1} / {total}
@@ -930,14 +1038,23 @@ const Lightbox: React.FC<{
 
       {/* media */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center">
-        {isVideo ? (
+        {isHostedVideo ? (
           <VideoPlayer
-            src={item.video_url}
+            src={item.video_url!}
             poster={item.thumbnail_url ?? undefined}
-            duration={item.duration_seconds}
             subtitles={item.subtitles_url}
           />
-        ) : item.media_type === "video" ? (
+        ) : embedUrl ? (
+          <div className="relative h-auto max-h-full w-full max-w-[1100px] aspect-video overflow-hidden rounded-[14px] bg-[#111]">
+            <iframe
+              className="h-full w-full border-0"
+              src={embedUrl}
+              title={item.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        ) : isVideoItem ? (
           <div className="relative flex h-full w-full items-center justify-center">
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[rgba(17,17,17,0.85)] px-4 py-2 text-[13px] text-gray-200">
               Video unavailable
@@ -947,13 +1064,13 @@ const Lightbox: React.FC<{
           <div className="relative flex h-full w-full items-center justify-center">
             <img
               className="block h-full w-full object-contain"
-              src={item.image_url ?? item.thumbnail_url ?? "/gallery/media-01.jpg"}
+              src={item.image_url ?? item.thumbnail_url ?? ""}
               alt={item.alt_text ?? item.title}
               onError={(e) => {
                 const img = e.currentTarget;
-                if (!img.dataset.fallback) {
+                if (!img.dataset.fallback && item.thumbnail_url && item.thumbnail_url !== img.src) {
                   img.dataset.fallback = "1";
-                  img.src = item.thumbnail_url ?? "/gallery/media-01.jpg";
+                  img.src = item.thumbnail_url;
                 } else img.classList.add("invisible");
               }}
             />
@@ -978,7 +1095,7 @@ const Lightbox: React.FC<{
       <div className="px-[22px] pb-[76px] pt-3 text-white md:pb-[26px]">
         <p className="text-base leading-[1.3]">{item.title}</p>
         <p className="mt-1 text-[13px] text-gray-400">
-          {sectorLabel} · {isVideo ? "Video" : "Photo"}
+          {sectorLabel} · {isVideoItem ? "Video" : "Photo"}
           <span className="sm:hidden"> · {index + 1} of {total}</span>
         </p>
       </div>
@@ -993,9 +1110,8 @@ const Lightbox: React.FC<{
 const VideoPlayer: React.FC<{
   src: string;
   poster?: string;
-  duration: number | null;
   subtitles?: string | null;
-}> = ({ src, poster, duration, subtitles }) => {
+}> = ({ src, poster, subtitles }) => {
   const ref = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -1055,22 +1171,37 @@ const VideoPlayer: React.FC<{
     );
   }
 
-  const total = ref.current?.duration || duration || 0;
+  const total = ref.current?.duration || 0;
 
   return (
     <div className="relative h-auto max-h-full w-full max-w-[1100px] aspect-video overflow-hidden rounded-[14px] bg-[#111]" ref={wrapRef}>
       {/* biome-ignore lint/a11y/useMediaCaption: The current gallery schema only supplies optional subtitle URLs, not caption tracks. */}
       <video
-        className="block h-full w-full object-contain"
+        className="block h-full w-full cursor-pointer object-contain"
         ref={ref}
         src={src}
         poster={poster ?? undefined}
         preload="metadata"
+        onClick={toggle}
         onEnded={() => setPlaying(false)}
       >
         {/* Subtitle tracks are supplied by content authors when available. */}
         {subtitles ? <track kind="subtitles" src={subtitles} /> : null}
       </video>
+
+      {!playing ? (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label="Play video"
+          className="absolute left-1/2 top-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-white transition duration-200 hover:scale-110"
+        >
+          <Play
+            size={48}
+            className="ml-1 fill-white text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]"
+          />
+        </button>
+      ) : null}
 
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-[14px] bg-[linear-gradient(to_top,rgba(0,0,0,0.6),rgba(0,0,0,0))] px-4 py-[10px] text-white">
         <button type="button" className="flex cursor-pointer border-0 bg-transparent p-1 text-white" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>

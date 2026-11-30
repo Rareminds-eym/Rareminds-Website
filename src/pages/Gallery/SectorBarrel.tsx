@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { supabase } from "@/lib/supabaseClient";
+import { resolveGalleryMediaUrl } from "@/lib/mediaUrl";
 import "./galleryPage.css";
 
 /**
@@ -56,7 +57,28 @@ const SectorBarrel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [refreshTick, setRefreshTick] = useState(0);
 
+  useEffect(() => {
+    const channel = supabase
+      .channel("gallery-sectors-live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "gallery_sectors" },
+        () => setRefreshTick((t) => t + 1)
+      )
+      .subscribe();
+
+    const onFocus = () => setRefreshTick((t) => t + 1);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshTick triggers live reload from Dashboard updates
   useEffect(() => {
     let cancelled = false;
 
@@ -69,7 +91,18 @@ const SectorBarrel: React.FC = () => {
           .order("sort_order", { ascending: true });
 
         if (error) throw new Error(error.message);
-        if (!cancelled) setSectors((data ?? []) as Sector[]);
+        if (!cancelled) {
+          setSectors(
+            ((data ?? []) as Sector[]).map((s) => ({
+              ...s,
+              card_image_url: s.card_image_url
+                ? resolveGalleryMediaUrl(s.card_image_url)
+                : null,
+            }))
+          );
+          setFailedImages({});
+          setError(null);
+        }
       } catch (e) {
         console.error("Failed to load gallery sectors:", e);
         if (!cancelled) {
@@ -85,7 +118,7 @@ const SectorBarrel: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
 
   const openTimerRef = React.useRef<number | null>(null);
   // Never leave a pending navigation timer behind
@@ -171,11 +204,10 @@ const SectorBarrel: React.FC = () => {
                   onClick={() => openSector(index, s.slug)}
                   onMouseEnter={() => setPaused(true)}
                   onMouseLeave={() => setPaused(false)}
-                  className={`absolute left-1/2 top-1/2 aspect-video w-[86%] max-w-none cursor-pointer overflow-hidden rounded-[20px] border-0 bg-gray-300 p-0 transition-[transform,opacity,filter,box-shadow,border] duration-700 ease-[cubic-bezier(0.22,0.61,0.36,1)] md:w-[762px] md:max-w-[56%] md:rounded-[28px] ${
-                    focused
-                      ? "border-2 border-[#f0d9a6] shadow-[0_28px_70px_rgba(0,0,0,0.32)] ring-1 ring-[rgba(240,217,166,0.6)]"
-                      : "shadow-[0_24px_60px_rgba(0,0,0,0.28)]"
-                  }`}
+                  className={`absolute left-1/2 top-1/2 aspect-video w-[86%] max-w-none cursor-pointer overflow-hidden rounded-[20px] border-0 bg-gray-300 p-0 transition-[transform,opacity,filter,box-shadow,border] duration-700 ease-[cubic-bezier(0.22,0.61,0.36,1)] md:w-[762px] md:max-w-[56%] md:rounded-[28px] ${focused
+                    ? "border-2 border-[#f0d9a6] shadow-[0_28px_70px_rgba(0,0,0,0.32)] ring-1 ring-[rgba(240,217,166,0.6)]"
+                    : "shadow-[0_24px_60px_rgba(0,0,0,0.28)]"
+                    }`}
                   style={{
                     zIndex: 10 - distance,
                     pointerEvents: visible ? "auto" : "none",
@@ -224,11 +256,10 @@ const SectorBarrel: React.FC = () => {
                   )}
                   <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.55),rgba(0,0,0,0.10)_45%,rgba(0,0,0,0)_70%)]" />
                   <span
-                    className={`absolute bottom-[18px] left-4 z-[2] flex flex-col items-start gap-0.5 text-left transition-[opacity,transform] duration-[450ms] md:bottom-[74px] md:left-[26px] ${
-                      labelVisible
-                        ? "translate-y-0 opacity-100"
-                        : "translate-y-[10px] opacity-0"
-                    } ${focused ? "delay-[150ms]" : "delay-0"}`}
+                    className={`absolute bottom-[18px] left-4 z-[2] flex flex-col items-start gap-0.5 text-left transition-[opacity,transform] duration-[450ms] md:bottom-[74px] md:left-[26px] ${labelVisible
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-[10px] opacity-0"
+                      } ${focused ? "delay-[150ms]" : "delay-0"}`}
                   >
                     {cardTop && (
                       <em className="font-[Georgia,Times_New_Roman,serif] text-[15px] not-italic leading-[1.1] text-[#f0d9a6] [text-shadow:0_1px_8px_rgba(0,0,0,0.45)] md:text-[22px]">
