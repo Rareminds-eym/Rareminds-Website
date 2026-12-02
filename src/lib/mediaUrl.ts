@@ -1,5 +1,15 @@
-const R2_PUBLIC_PREFIX = "https://media.rareminds.in/";
-const LOCAL_DASHBOARD_MEDIA_ORIGIN = "http://127.0.0.1:8788";
+/// <reference types="vite/client" />
+const rawR2PublicUrl = (import.meta.env.VITE_R2_PUBLIC_URL as string | undefined)?.trim();
+const R2_PUBLIC_PREFIX = rawR2PublicUrl
+  ? `${rawR2PublicUrl.replace(/\/+$/, "")}/`
+  : "";
+
+const rawLocalDashboardMediaOrigin = (
+  import.meta.env.VITE_LOCAL_DASHBOARD_MEDIA_ORIGIN as string | undefined
+)?.trim();
+const LOCAL_DASHBOARD_MEDIA_ORIGIN = rawLocalDashboardMediaOrigin
+  ? rawLocalDashboardMediaOrigin.replace(/\/+$/, "")
+  : "";
 
 /**
  * In local dev (localhost / 127.0.0.1), rewrite R2 public URLs to the local
@@ -9,6 +19,7 @@ const LOCAL_DASHBOARD_MEDIA_ORIGIN = "http://127.0.0.1:8788";
 export function resolveGalleryMediaUrl(url: string | null | undefined): string {
   if (!url) return "";
   if (typeof window === "undefined") return url;
+  if (!R2_PUBLIC_PREFIX || !LOCAL_DASHBOARD_MEDIA_ORIGIN) return url;
 
   const isLocal =
     window.location.hostname === "localhost" ||
