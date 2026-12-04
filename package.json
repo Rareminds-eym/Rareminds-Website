@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:connection": "node test-connection.js",
+    "test:company-settings": "node --experimental-strip-types --test tests/companySettings.test.ts",
     "pages:deploy": "npm run build && wrangler pages deploy dist"
   },
   "dependencies": {

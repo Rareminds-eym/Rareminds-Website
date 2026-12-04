@@ -6,7 +6,6 @@ import BlogCard from "./BlogCard";
 import { Calendar, ArrowLeft, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import AcademyHeader from "@/components/Header/AcademyHeader";
 import styles from "./styles.module.css";
 import DOMPurify from 'dompurify';
 import type { Config } from 'dompurify';
@@ -232,7 +231,6 @@ const BlogDetail = () => {
   return (
 
     <>
-      <AcademyHeader  />
     <div className="min-h-screen bg-white mt-[80px]">
       {/* Floating Share Bar */}
       <div className="fixed top-1/2 left-6 z-50 hidden xl:flex flex-col items-center -translate-y-1/2">

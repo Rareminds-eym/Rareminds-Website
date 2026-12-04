@@ -32,8 +32,25 @@ Bindings and rate limiters are defined in `wrangler.toml`. Start the service Wor
 - `npm run build`: build the frontend into `dist/`.
 - `npm run lint`: run ESLint using `eslint.config.js`.
 - `npm run test:connection`: query the configured Supabase project's events table to check connectivity.
+- `npm run test:company-settings`: check settings normalization and fallback behavior (Node 22.6+).
 - `npm run pages:deploy`: build and deploy to Cloudflare Pages. Configure the target environment's secrets and service bindings before using it.
 
 Supabase migrations and configured seeds are kept under `supabase/`. Payment and email requests are handled through the Pages BFF and service Workers.
+
+Company settings override the approved office address and bundled logo. If no settings
+are readable, or the request fails, the website keeps those defaults available.
+Invalid address data and invalid logo URLs fall back independently. Settings refresh
+on page load, every minute while visible, and when stale settings are revisited,
+the window regains focus, or the connection returns.
+
+The default company settings belong to `supabase/seed/z_seed_company_settings.sql`,
+included by the existing `[db.seed].sql_paths` configuration. Seeds run after
+migrations during local database initialization/reset. This seed inserts only when
+the table is empty and preserves existing dashboard edits.
+
+For an existing hosted environment, execute only this seed against the verified
+target project (for example, `supabase db query --linked --file supabase/seed/z_seed_company_settings.sql`
+with the installed CLI). Do not reset a
+hosted database or replay all sample seeds to restore this one settings row.
 
 See [Razorpay setup](docs/payments/RAZORPAY_SETUP.md) and [payment troubleshooting](docs/payments/PAYMENT_TROUBLESHOOTING.md) for payment ownership, webhook configuration and verification steps.
