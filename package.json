@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "dev:pages": "wrangler pages dev dist --port 8789 --service PAYMENT_WORKER=razorpay-api --service EMAIL_SERVICE=shared-email-api",
+    "pages:dev": "npm run dev:pages",
     "dev:full": "npm run build && wrangler pages dev dist --port 8789 --service PAYMENT_WORKER=razorpay-api --service EMAIL_SERVICE=shared-email-api",
     "build": "vite build",
+    "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
     "test:connection": "node test-connection.js",

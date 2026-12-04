@@ -12,6 +12,8 @@ Copy `.dev.vars.example` to `.dev.vars` for local Pages Functions secrets. Set `
 
 ## Local development
 
+To serve a development-mode build with Pages Functions, run `npm run build:dev` followed by `npm run pages:dev`, then open http://localhost:8789. Re-run `npm run build:dev` after frontend changes; this workflow does not provide Vite hot reload.
+
 Run `npm run dev:full` to build the frontend and start Pages locally on port 8789. In a second terminal, run `npm run dev` for Vite with hot reload. Vite proxies `/api` requests to Pages on port 8789.
 
 The Pages command requires the corresponding service Workers to be available for payment and email flows:
