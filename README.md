@@ -4,7 +4,8 @@ React and TypeScript frontend built with Vite, with a Cloudflare Pages Functions
 
 ## Setup
 
-Install dependencies with `npm ci`. Use a Node version supported by the installed Vite and Wrangler packages.
+Install dependencies with `npm ci`. Use Node 22.12+ or a newer supported LTS release
+(Node 24 is recommended) for Vite 8 and the installed Wrangler tooling.
 
 Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the intended Supabase project. Optionally set `VITE_GTM_ID` for Google Tag Manager. Values prefixed with `VITE_` are exposed to the browser.
 
