@@ -1,27 +1,41 @@
-import Marquee from 'react-fast-marquee';
-// MarqueeRow: reusable component for infinite logo loop
+// MarqueeRow: reusable component for infinite CSS logo loop
 interface MarqueeRowProps {
-  logos: { image: any; name: string }[];
+  logos: { image: string; name: string }[];
   direction: 'left' | 'right';
   duration?: number;
 }
 
 const MarqueeRow: React.FC<MarqueeRowProps> = ({ logos, direction }) => {
-  // Repeat logos to fill the visible area and avoid gaps
-  const repeatedLogos = Array(4).fill(logos).flat();
+  // Match ~50px/s scroll speed across variable-length logo lists (2 repeats per track)
+  const animationDuration = `${Math.round((logos.length * 2 * 136) / 50)}s`;
+  const animationName = direction === 'left' ? 'rm-marquee-left' : 'rm-marquee-right';
+
   return (
-    <div className="relative flex justify-center overflow-hidden">
-      <Marquee
-        direction={direction}
-        speed={50}
-        gradient={false}
-        pauseOnHover={true}
-        style={{ width: '100%' }}
+    <div className="rm-marquee-wrapper relative w-full overflow-hidden">
+      <div
+        className="rm-marquee-track"
+        style={{
+          animation: `${animationName} ${animationDuration} linear infinite`,
+        }}
       >
-        {repeatedLogos.map((logo, idx) => (
-          <PartnerCard key={logo.name + idx} image={logo.image} name={logo.name} />
+        {(['a', 'b'] as const).map((trackId) => (
+          <div
+            key={trackId}
+            className="flex shrink-0 items-center"
+            aria-hidden={trackId === 'b' || undefined}
+          >
+            {(['1', '2'] as const).map((copyId) =>
+              logos.map((logo) => (
+                <PartnerCard
+                  key={`${trackId}-${copyId}-${logo.name}`}
+                  image={logo.image}
+                  name={logo.name}
+                />
+              ))
+            )}
+          </div>
         ))}
-      </Marquee>
+      </div>
     </div>
   );
 };
@@ -658,7 +672,7 @@ const PartnersAndCollaborations: React.FC = () => {
         </div>
       </div>
 
-      {/* Removed custom marquee styles, now using react-fast-marquee for seamless loop */}
+      {/* Infinite CSS marquee loop */}
     </section>
   );
 };

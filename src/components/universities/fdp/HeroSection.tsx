@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Download, CalendarCheck , MessageSquareMore, Users, School, Target, Award, Rocket, Landmark } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
-import CountUp from 'react-countup';
+import CountUp from '@/components/ui/CountUp';
 
 type HeroCallToAction = {
   text: string;

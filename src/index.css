@@ -496,5 +496,39 @@
   animation: drift 10s ease-in-out infinite;
 }
 
+@keyframes rm-marquee-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes rm-marquee-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.rm-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.rm-marquee-wrapper:hover .rm-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-marquee-track {
+    animation: none !important;
+  }
+}
+
 
 
