@@ -1,20 +1,8 @@
 import { supabase } from '../lib/supabaseClient';
 import type { CompanySettings } from '../types/companySettings';
+import { normalizeCompanySettings } from '../constants/companySettings';
 
 const COMPANY_SETTINGS_SELECT = 'office_address, city, state, pincode, logo_url';
-
-function isValidLogoUrl(logoUrl: string) {
-  if (logoUrl.startsWith('/')) {
-    return true;
-  }
-
-  try {
-    const parsedUrl = new URL(logoUrl);
-    return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
 
 export async function getCompanySettings(): Promise<CompanySettings> {
   const { data, error } = await supabase
@@ -39,37 +27,5 @@ export async function getCompanySettings(): Promise<CompanySettings> {
     throw new Error(`Unable to load company settings from Supabase.${detail}`);
   }
 
-  if (!data) {
-    throw new Error('Company settings row is missing in Supabase.');
-  }
-
-  const settings = {
-    office_address: data.office_address?.trim() ?? '',
-    city: data.city?.trim() ?? '',
-    state: data.state?.trim() ?? '',
-    pincode: data.pincode?.trim() ?? '',
-    logo_url: data.logo_url?.trim() ?? '',
-  };
-
-  const missingFields = [
-    !settings.office_address ? 'office address' : null,
-    !settings.city ? 'city' : null,
-    !settings.state ? 'state' : null,
-    !settings.pincode ? 'pincode' : null,
-    !settings.logo_url ? 'logo URL' : null,
-  ].filter(Boolean);
-
-  if (missingFields.length > 0) {
-    throw new Error(`Company settings are incomplete: missing ${missingFields.join(', ')}.`);
-  }
-
-  if (!/^\d{6}$/.test(settings.pincode)) {
-    throw new Error('Company settings contain an invalid pincode.');
-  }
-
-  if (!isValidLogoUrl(settings.logo_url)) {
-    throw new Error('Company settings contain an invalid logo URL.');
-  }
-
-  return settings;
+  return normalizeCompanySettings(data);
 }

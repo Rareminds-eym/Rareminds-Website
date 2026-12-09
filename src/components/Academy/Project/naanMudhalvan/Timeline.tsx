@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { MapPin, Users } from 'lucide-react';
 
 interface TimelineEvent {
+  id?: string | number;
   date: string;
   location: string;
   participants: number;
@@ -40,7 +41,7 @@ export function Timeline({ t_data }: TimelineProps) {
         <div className="mt-16 space-y-8">
           {timelineEvents.map((event, index) => (
             <motion.div
-              key={`${event.title}-${index}`}
+              key={event.id ?? `${event.date}-${event.title}-${event.location}`}
               initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
