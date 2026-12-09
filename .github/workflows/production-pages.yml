@@ -1,0 +1,97 @@
+# GitHub environment: production
+# Required secret: CLOUDFLARE_API_TOKEN (Cloudflare Pages Edit for the target account).
+# Required secret or variable: CLOUDFLARE_ACCOUNT_ID.
+# Build inputs: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (production values).
+# Keep runtime secrets and bindings in the existing production Pages project.
+
+name: Production Pages
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - name: Validate deployment settings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: rareminds-website
+        run: |
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PAGES_PROJECT; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Configure $key in the GitHub production environment."
+              exit 1
+            fi
+          done
+          # Refuse to publish a preview when the Pages production branch differs.
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CLOUDFLARE_PAGES_PROJECT" \
+            | node --input-type=module -e '
+              let text = "";
+              for await (const chunk of process.stdin) text += chunk;
+              const response = JSON.parse(text);
+              if (!response.success || response.result.production_branch !== process.env.GITHUB_REF_NAME) {
+                console.error("Pages production branch must match the release branch. No deployment performed.");
+                process.exit(1);
+              }
+            '
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Test company settings
+        run: npm run test:company-settings
+      - name: Validate frontend build settings
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          for key in VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Configure production $key in GitHub Actions."
+              exit 1
+            fi
+          done
+      - name: Build production frontend
+        run: npm run build
+        env:
+          NODE_ENV: production
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_R2_PUBLIC_URL: ${{ vars.VITE_R2_PUBLIC_URL }}
+          VITE_GTM_ID: ${{ vars.VITE_GTM_ID }}
+          VITE_YOUTUBE_API_KEY: ${{ secrets.VITE_YOUTUBE_API_KEY }}
+      - name: Compile Pages Functions
+        run: npx --no-install wrangler pages functions build --outdir .wrangler/pages-build
+      - name: Deploy to production Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: rareminds-website
+        run: >-
+          npx --no-install wrangler pages deploy dist
+          --project-name "$CLOUDFLARE_PAGES_PROJECT"
+          --branch "$GITHUB_REF_NAME"
+          --commit-hash "$GITHUB_SHA"
