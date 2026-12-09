@@ -7,6 +7,7 @@ import AcademyHeader from './AcademyHeader';
 import CorporateHeader from './CorporateHeader';
 import SocialIcons from './SocialIcons';
 import UniversitiesHeader from './UniversitiesHeader';
+import { SKILLPASSPORT_URL } from '@/lib/externalUrls';
 
 interface HeaderProps {
     navbarOpen: boolean;
@@ -83,7 +84,7 @@ const Index: FC<HeaderProps> = ({ navbarOpen, setNavbarOpen }) => {
                                     <span className="font-medium text-sm sm:text-base">MENU</span>
                                 </button>
                                 <a
-                                    href="https://skillpassport.rareminds.in/"
+                                    href={SKILLPASSPORT_URL}
                                     className="bg-black text-white px-6 py-2 rounded-full flex items-center justify-center w-auto whitespace-nowrap relative z-40 font-medium text-sm sm:text-base group hover:bg-gray-50 hover:text-black transition"
                                     style={{ minWidth: 0 }}
                                 >
@@ -109,7 +110,7 @@ const Index: FC<HeaderProps> = ({ navbarOpen, setNavbarOpen }) => {
                           <span className="font-medium text-sm sm:text-base">MENU</span>
                       </button>
                       <a
-                          href="https://skillpassport.rareminds.in/"
+                          href={SKILLPASSPORT_URL}
                           className="bg-black text-white px-6 py-2 rounded-full flex items-center justify-center w-auto whitespace-nowrap relative z-40 font-medium text-sm sm:text-base animate-glow group hover:bg-gray-50 hover:text-black transition"
                           style={{ minWidth: 0 }}
                       >
