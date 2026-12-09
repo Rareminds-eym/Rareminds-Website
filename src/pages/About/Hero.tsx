@@ -95,7 +95,7 @@
 
 // export default HeroSection;
 
-import React from "react";
+import { SKILLPASSPORT_URL } from "@/lib/externalUrls";
 import blueBg from "../../assets/The Powerhouse Behind banner 2.png"; // background image
 import peopleDiscussion from "../../assets/Vector Smart Object-01.png"; // right image
 
@@ -127,7 +127,8 @@ const HeroSection = () => {
         <div className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start pt-2">
           {/* Explore Our Ecosystem */}
           <button
-            onClick={() => handleNavigation("https://skillpassport.rareminds.in/")}
+            type="button"
+            onClick={() => handleNavigation(SKILLPASSPORT_URL)}
             className="bg-[#E53935] hover:bg-[#d32f2f] text-white font-semibold px-5 py-2.5 rounded-xl transition"
           >
             Explore our Ecosystem
@@ -135,6 +136,7 @@ const HeroSection = () => {
 
           {/* Partner With Us */}
           <button
+            type="button"
             onClick={() => handleNavigation("https://rareminds.in/contact-us")}
             className="bg-white text-black border border-black font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-100 transition"
           >

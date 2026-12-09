@@ -72,7 +72,7 @@ const WhyChooseRareminds: React.FC = () => {
 
             {/* Rows */}
             {comparisonData.map((row, index) => (
-              <React.Fragment key={index}>
+              <React.Fragment key={row.category}>
                 <div className={`px-5 py-5 border-r border-gray-200 bg-white ${index !== comparisonData.length - 1 ? 'border-b' : ''}`}>
                   <p className="font-semibold text-gray-900 text-base">
                     {row.category}
@@ -81,7 +81,7 @@ const WhyChooseRareminds: React.FC = () => {
                 <div className={`px-5 py-5 border-r border-gray-200 bg-white ${index !== comparisonData.length - 1 ? 'border-b' : ''}`}>
                   <div className="flex items-start">
                     <div className="flex-shrink-0 mr-3 mt-0.5">
-                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="9" cy="9" r="9" fill="#FEE2E2"/>
                         <path d="M12 6L6 12M6 6L12 12" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round"/>
                       </svg>
@@ -94,7 +94,7 @@ const WhyChooseRareminds: React.FC = () => {
                 <div className={`px-5 py-5 bg-white ${index !== comparisonData.length - 1 ? 'border-b border-gray-200' : ''}`}>
                   <div className="flex items-start">
                     <div className="flex-shrink-0 mr-3 mt-0.5">
-                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="9" cy="9" r="9" fill="#10B981"/>
                         <path d="M5 9L7.5 11.5L13 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
@@ -111,9 +111,9 @@ const WhyChooseRareminds: React.FC = () => {
 
         {/* Mobile Card View */}
         <div className="sm:hidden space-y-4">
-          {comparisonData.map((row, index) => (
+          {comparisonData.map((row) => (
             <div
-              key={index}
+              key={row.category}
               className="bg-white rounded-xl shadow-md overflow-hidden"
             >
               <div className="bg-gray-50 border-b border-gray-200 p-4">
@@ -126,7 +126,7 @@ const WhyChooseRareminds: React.FC = () => {
                   </p>
                   <div className="flex items-start">
                     <div className="flex-shrink-0 mr-2 mt-0.5">
-                      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="9" cy="9" r="9" fill="#FEE2E2"/>
                         <path d="M12 6L6 12M6 6L12 12" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round"/>
                       </svg>
@@ -140,7 +140,7 @@ const WhyChooseRareminds: React.FC = () => {
                   </p>
                   <div className="flex items-start">
                     <div className="flex-shrink-0 mr-2 mt-0.5">
-                      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="9" cy="9" r="9" fill="#10B981"/>
                         <path d="M5 9L7.5 11.5L13 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>

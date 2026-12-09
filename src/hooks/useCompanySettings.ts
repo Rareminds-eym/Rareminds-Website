@@ -1,10 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { getCompanySettings } from '../services/companySettingsService';
+import { COMPANY_SETTINGS_QUERY_KEY, DEFAULT_COMPANY_SETTINGS } from '../constants/companySettings';
 
 export function useCompanySettings() {
   const query = useQuery({
-    queryKey: ['company-settings'],
+    queryKey: COMPANY_SETTINGS_QUERY_KEY,
     queryFn: getCompanySettings,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchOnMount: true,
   });
 
   const errorMessage = query.error instanceof Error
@@ -15,7 +21,7 @@ export function useCompanySettings() {
 
   return {
     ...query,
-    settings: query.data ?? null,
+    settings: query.data ?? DEFAULT_COMPANY_SETTINGS,
     errorMessage,
   };
 }
