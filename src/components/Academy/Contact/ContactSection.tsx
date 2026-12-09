@@ -437,7 +437,7 @@ const AcademyContactSection = () => {
                         {companySettingsLoading
                           ? 'Loading company settings...'
                           : companySettings
-                            ? `Rareminds ${companySettings.office_address}`
+                            ? companySettings.office_address
                             : companySettingsError || 'Company settings are unavailable.'}
                       </p>
                       {companySettings && (
