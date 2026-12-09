@@ -3,7 +3,6 @@ import { supabase } from "@/lib/supabaseClient";
 import BlogCard from "./BlogCard";
 import SearchAndFilter from "./SearchAndFilter";
 import Pagination from "./Pagination";
-import AcademyHeader from "@/components/Header/UniversitiesHeader";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "react-router-dom";
 
@@ -164,7 +163,6 @@ const BlogListing = () => {
 
   return (
     <>
-    <AcademyHeader />
     
     <div className="min-h-screen bg-gradient-to-br from-sage-50 via-background to-olive-50 mt-[80px]">
       {/* Hero Section */}

@@ -1,4 +1,4 @@
-﻿// "use client";
+// "use client";
 // import React from "react";
 
 // const CollaborateSection: React.FC = () => {
@@ -32,7 +32,8 @@
 // export default CollaborateSection;
 
 "use client";
-import React from "react";
+import type React from "react";
+import { SKILLPASSPORT_URL } from "@/lib/externalUrls";
 
 const CollaborateSection: React.FC = () => {
   // Navigation handler
@@ -58,6 +59,7 @@ const CollaborateSection: React.FC = () => {
       <div className="flex flex-col md:flex-row justify-center items-center gap-6 mt-8">
         {/* Collaborate With Us */}
         <button
+          type="button"
           onClick={() => handleNavigation("https://rareminds.in/contact-us")}
           className="bg-[#E53935] hover:bg-[#c62828] text-white font-medium px-10 py-4 rounded-2xl text-lg shadow-md transition-all duration-300"
         >
@@ -66,7 +68,8 @@ const CollaborateSection: React.FC = () => {
 
         {/* Explore Our Ecosystem */}
         <button
-          onClick={() => handleNavigation("https://skillpassport.rareminds.in/")}
+          type="button"
+          onClick={() => handleNavigation(SKILLPASSPORT_URL)}
           className="border border-black text-black hover:bg-black hover:text-white font-medium px-10 py-4 rounded-2xl text-lg transition-all duration-300"
         >
           Explore Our Ecosystem

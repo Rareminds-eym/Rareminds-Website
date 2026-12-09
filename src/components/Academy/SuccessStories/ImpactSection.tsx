@@ -11,7 +11,7 @@ import {
   CheckCircleIcon,
   RocketLaunchIcon,
 } from "@heroicons/react/24/outline";
-import CountUp from "react-countup";
+import CountUp from "@/components/ui/CountUp";
 import { useInView } from "react-intersection-observer";
 
 const statIcons = [
