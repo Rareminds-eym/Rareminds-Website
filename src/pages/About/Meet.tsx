@@ -1,9 +1,9 @@
 import personImage from "../../assets/v.jpg"; // example image import
 import ps1 from "../../assets/sr.jpg";
 import ps2 from "../../assets/s.jpg"
-import ps3 from "../../assets/la.jpg"
+// import ps3 from "../../assets/la.jpg"
 import ps4 from "../../assets/l.jpg"
-import ps5 from "../../assets/LB.jpg"
+// import ps5 from "../../assets/LB.jpg"
 
 export default function LeadershipTeam() {
   const leaders = [
@@ -20,13 +20,13 @@ export default function LeadershipTeam() {
       description: "Aligning people, performance, and purpose.",
       image: personImage,
     },
-    {
-      name: "LABHITHA BORA",
-      title: "Chief Growth & Innovation Officer",
-      description:
-        "Driving large-scale growth and implementation excellence",
-      image: ps5,
-    },
+    // {
+    //   name: "LABHITHA BORA",
+    //   title: "Chief Growth & Innovation Officer",
+    //   description:
+    //     "Driving large-scale growth and implementation excellence",
+    //   image: ps5,
+    // },
     {
       name: "SANDHYARANI",
       title: "Lead - L&D",
@@ -34,12 +34,12 @@ export default function LeadershipTeam() {
         "Driving learning and excellence, from grass root to the top",
       image: ps2,
     },
-    {
-      name: "KRISHNALATHA",
-      title: "Lead - Growth & Partnerships",
-      description: "Bridging talent and opportunity through strategic partnerships.",
-      image: ps3,
-    },
+    // {
+    //   name: "KRISHNALATHA",
+    //   title: "Lead - Growth & Partnerships",
+    //   description: "Bridging talent and opportunity through strategic partnerships.",
+    //   image: ps3,
+    // },
     {
       name: "LALITHA",
       title: "Project Manager",
@@ -64,7 +64,7 @@ export default function LeadershipTeam() {
         }
       `}</style>
 
-      <div className="leadership-section min-h-screen bg-gradient-to-b from-white to-gray-50 mb-28 md:mb-52 px-6 -mt-2 md:-mt-16">
+      <div className="leadership-section bg-gradient-to-b from-white to-gray-50 pb-16 md:pb-24 px-6 -mt-2 md:-mt-16">
         <div className="max-w-7xl mx-auto px-0 md:px-2">
           {/* Header */}
           <div className="text-center mb-16">
@@ -83,8 +83,8 @@ export default function LeadershipTeam() {
           <div
             className="
               leadership-grid
-              grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3
-              gap-8 md:gap-10 lg:gap-12
+              grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4
+              gap-8 md:gap-10 lg:gap-6 xl:gap-8
               justify-items-center
             "
           >
@@ -93,7 +93,7 @@ export default function LeadershipTeam() {
                 key={index}
                 className="
                   relative group
-                  w-full max-w-[320px] sm:w-72 md:w-80
+                  w-full max-w-[320px] lg:max-w-none
                   bg-white rounded-2xl
                   border-2 border-gray-200
                   hover:border-[#E32A18]
