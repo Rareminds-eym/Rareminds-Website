@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AcademyHeader from '@/components/Header/AcademyHeader';
 import SectorBarrel from './SectorBarrel';
 import SectorGallery from './SectorGallery';
+import { LearnerShowcase } from '@/components/Gallery/LearnerShowcase';
 
 type GalleryProps = {
   /** Sector slug (e.g. "school-teachers"). When given directly (path routes),
@@ -65,7 +66,10 @@ const Gallery: React.FC<GalleryProps> = ({ sector: sectorProp }) => {
           </div>
         </>
       ) : (
-        <SectorBarrel />
+        <>
+          <SectorBarrel />
+          <LearnerShowcase />
+        </>
       )}
     </div>
   );

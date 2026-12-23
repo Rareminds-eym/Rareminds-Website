@@ -1,10 +1,15 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Image as ImageIcon, Maximize, Pause, Play, Search, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabaseClient";
 import { resolveGalleryMediaUrl } from "@/lib/mediaUrl";
+import {
+  fetchApprovedLearnerShowcase,
+  type LearnerShowcaseCard,
+} from "@/lib/skillpassportClient";
+import { ShowcaseDetailModal } from "@/components/Gallery/LearnerShowcase";
 import "./galleryPage.css";
 
 /**
@@ -44,6 +49,7 @@ export type SectorItem = {
   organization_name: string | null;
   location: string | null;
   topics: string[];
+  showcaseCard?: LearnerShowcaseCard;
 };
 
 type SectorInfo = {
@@ -129,10 +135,15 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
     };
   }, [sector]);
 
+  const [searchParams, setSearchParams] = useSearchParams();
   /* filters */
-  const [tab, setTab] = useState<"all" | "photo" | "video">("all");
+  const initialMedia = searchParams.get("media");
+  const initialTopic = searchParams.get("topic");
+  const [tab, setTab] = useState<"all" | "photo" | "video">(
+    initialMedia === "photo" || initialMedia === "video" ? initialMedia : "all",
+  );
   const [query, setQuery] = useState("");
-  const [topic, setTopic] = useState<string | null>(null);
+  const [topic, setTopic] = useState<string | null>(initialTopic || null);
   const [name, setName] = useState("All");
   const [year, setYear] = useState("All");
   const [location, setLocation] = useState("All");
@@ -140,6 +151,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
   /* paging + lightbox */
   const [page, setPage] = useState(1); // 1-based pager, 8 cards per page
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [showcaseModalCard, setShowcaseModalCard] = useState<LearnerShowcaseCard | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -168,54 +180,86 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
 
         // Placement rows join the published items.
         //    Never use select('*') on gallery_item_sectors: two columns are private.
-        const { data, error: itemsError } = await supabase
-          .from("gallery_item_sectors")
-          .select(`topics, sort_order, gallery_items(${ITEM_COLUMNS})`)
-          .eq("sector_id", (sectorRow as SectorInfo).id)
-          .order("sort_order", { ascending: true });
+        const [itemsRes, showcaseCards] = await Promise.all([
+          supabase
+            .from("gallery_item_sectors")
+            .select(`topics, sort_order, gallery_items(${ITEM_COLUMNS})`)
+            .eq("sector_id", (sectorRow as SectorInfo).id)
+            .order("sort_order", { ascending: true }),
+          sector === "school-students"
+            ? fetchApprovedLearnerShowcase(40).catch(() => [] as LearnerShowcaseCard[])
+            : Promise.resolve([] as LearnerShowcaseCard[]),
+        ]);
+
+        const { data, error: itemsError } = itemsRes;
 
         if (itemsError) {
           console.warn("Could not load gallery items for sector:", itemsError.message);
-          if (!cancelled) setItems([]);
-        } else if (!cancelled) {
-          const rows = (data ?? []) as unknown as Array<{
+        }
+
+        if (!cancelled) {
+          const rows = (!itemsError ? (data ?? []) : []) as unknown as Array<{
             topics: string[];
             sort_order: number;
             gallery_items: Record<string, unknown> | null;
           }>;
 
-          setItems(
-            rows
-              .map((row) => {
-                const it = (row.gallery_items ?? {}) as Record<string, unknown>;
-                return {
-                  id: String(it.id ?? ""),
-                  media_type: (it.media_type as SectorItem["media_type"]) ?? "photo",
-                  title: String(it.title ?? ""),
-                  caption: (it.caption as string | null) ?? null,
-                  alt_text: (it.alt_text as string | null) ?? null,
-                  image_url: it.image_url
-                    ? resolveGalleryMediaUrl(it.image_url as string)
-                    : null,
-                  video_url: it.video_url
-                    ? resolveGalleryMediaUrl(it.video_url as string)
-                    : null,
-                  thumbnail_url: it.thumbnail_url
-                    ? resolveGalleryMediaUrl(it.thumbnail_url as string)
-                    : null,
-                  video_provider: (it.video_provider as SectorItem["video_provider"]) ?? null,
-                  subtitles_url: it.subtitles_url
-                    ? resolveGalleryMediaUrl(it.subtitles_url as string)
-                    : null,
-                  event_year: (it.event_year as number | null) ?? null,
-                  category: (it.institution_type as string | null) ?? null,
-                  organization_name: (it.organization_name as string | null) ?? null,
-                  location: (it.location as string | null) ?? null,
-                  topics: row.topics ?? [],
-                } as SectorItem;
-              })
-              .filter((it) => Boolean(it.title && hasRealMedia(it))),
-          );
+          const sectorItems = rows
+            .map((row) => {
+              const it = (row.gallery_items ?? {}) as Record<string, unknown>;
+              return {
+                id: String(it.id ?? ""),
+                media_type: (it.media_type as SectorItem["media_type"]) ?? "photo",
+                title: String(it.title ?? ""),
+                caption: (it.caption as string | null) ?? null,
+                alt_text: (it.alt_text as string | null) ?? null,
+                image_url: it.image_url
+                  ? resolveGalleryMediaUrl(it.image_url as string)
+                  : null,
+                video_url: it.video_url
+                  ? resolveGalleryMediaUrl(it.video_url as string)
+                  : null,
+                thumbnail_url: it.thumbnail_url
+                  ? resolveGalleryMediaUrl(it.thumbnail_url as string)
+                  : null,
+                video_provider: (it.video_provider as SectorItem["video_provider"]) ?? null,
+                subtitles_url: it.subtitles_url
+                  ? resolveGalleryMediaUrl(it.subtitles_url as string)
+                  : null,
+                event_year: (it.event_year as number | null) ?? null,
+                category: (it.institution_type as string | null) ?? null,
+                organization_name: (it.organization_name as string | null) ?? null,
+                location: (it.location as string | null) ?? null,
+                topics: row.topics ?? [],
+              } as SectorItem;
+            })
+            .filter((it) => Boolean(it.title && hasRealMedia(it)));
+
+          const learnerItems: SectorItem[] = showcaseCards
+            .filter((card) => Boolean(card.mediaUrl))
+            .map((card) => {
+              const isVideo = card.mediaKind === "video";
+              return {
+                id: `sp-${card.cardId}`,
+                media_type: isVideo ? "video" : "photo",
+                title: card.title,
+                caption: card.description || null,
+                alt_text: card.title,
+                image_url: isVideo ? card.coverImage : card.mediaUrl,
+                video_url: isVideo ? card.mediaUrl : null,
+                thumbnail_url: isVideo ? card.coverImage : card.mediaUrl,
+                video_provider: isVideo ? "hosted" : null,
+                subtitles_url: null,
+                event_year: card.year,
+                category: card.contentType === "project" ? "Project" : "Certificate",
+                organization_name: card.organizationName,
+                location: card.location,
+                topics: card.contentType === "project" ? ["Projects"] : ["Certificates"],
+                showcaseCard: card,
+              } as SectorItem;
+            });
+
+          setItems([...sectorItems, ...learnerItems]);
         }
       } catch (e) {
         console.error("Failed to load sector gallery:", e);
@@ -241,22 +285,37 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
   useEffect(() => setPage(1), [tab, query, topic, name, year, location]);
 
   /* the Categories dropdown navigates between sector galleries, so every
-     filter starts clean on the newly opened sector */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Changing sectors intentionally resets all sector-specific filters.
+     filter starts clean on the newly opened sector (respecting ?topic / ?media when passed) */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Changing sectors intentionally resets or applies URL-seeded sector filters.
   useEffect(() => {
+    const paramMedia = searchParams.get("media");
+    const paramTopic = searchParams.get("topic");
     setPage(1);
-    setTopic(null);
+    setTopic(paramTopic || null);
     setQuery("");
     setName("All");
     setYear("All");
     setLocation("All");
-    setTab("all");
+    setTab(paramMedia === "photo" || paramMedia === "video" ? paramMedia : "all");
+    setLightbox(null);
+    setShowcaseModalCard(null);
   }, [sector]);
 
   const availableItems = useMemo(
     () => items.filter((it) => !failedItemImages[it.id]),
     [items, failedItemImages],
   );
+
+  const chips = useMemo(() => {
+    const base = info?.topic_options ?? [];
+    const hasCertificates = availableItems.some(
+      (it) => it.showcaseCard?.contentType === "certificate",
+    );
+    if (hasCertificates && !base.includes("Certificates")) {
+      return [...base, "Certificates"];
+    }
+    return base;
+  }, [info?.topic_options, availableItems]);
 
   /* derived lists */
   const filtered = useMemo(() => {
@@ -286,18 +345,83 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
     [availableItems],
   );
 
-  /* dropdown options merged with values found in the data */
+  /* cascading dropdown options based on active tab/topic and sibling filters */
   const options = useMemo(() => {
     const fromItems = (values: (string | null)[]) => [
       "All",
       ...new Set(values.filter((value): value is string => Boolean(value))),
     ];
-    return {
-      names: fromItems(availableItems.map((it) => it.organization_name)),
-      years: fromItems(availableItems.map((it) => (it.event_year ? String(it.event_year) : null))),
-      locations: fromItems(availableItems.map((it) => it.location)),
+
+    const matchesScope = (it: SectorItem) => {
+      if (tab !== "all" && it.media_type !== tab) return false;
+      if (topic && !(it.topics ?? []).includes(topic)) return false;
+      return true;
     };
-  }, [availableItems]);
+
+    const forNames = availableItems.filter(
+      (it) =>
+        matchesScope(it) &&
+        (year === "All" || String(it.event_year ?? "") === year) &&
+        (location === "All" || it.location === location),
+    );
+    const forYears = availableItems.filter(
+      (it) =>
+        matchesScope(it) &&
+        (name === "All" || it.organization_name === name) &&
+        (location === "All" || it.location === location),
+    );
+    const forLocations = availableItems.filter(
+      (it) =>
+        matchesScope(it) &&
+        (name === "All" || it.organization_name === name) &&
+        (year === "All" || String(it.event_year ?? "") === year),
+    );
+
+    const years = [
+      "All",
+      ...Array.from(
+        new Set(
+          forYears
+            .map((it) => (it.event_year ? String(it.event_year) : null))
+            .filter((v): v is string => Boolean(v)),
+        ),
+      ).sort((a, b) => Number(b) - Number(a)),
+    ];
+
+    return {
+      names: fromItems(forNames.map((it) => it.organization_name)),
+      years,
+      locations: fromItems(forLocations.map((it) => it.location)),
+    };
+  }, [availableItems, tab, topic, name, year, location]);
+
+  // Clear stale dropdown selections if changing tab/topic/sibling removes that option
+  useEffect(() => {
+    if (name !== "All" && !options.names.includes(name)) setName("All");
+    if (year !== "All" && !options.years.includes(year)) setYear("All");
+    if (location !== "All" && !options.locations.includes(location)) setLocation("All");
+  }, [name, year, location, options]);
+
+  const hasActiveFilters =
+    tab !== "all" ||
+    topic !== null ||
+    query.trim().length > 0 ||
+    name !== "All" ||
+    year !== "All" ||
+    location !== "All";
+
+  const clearFilters = useCallback(() => {
+    setTab("all");
+    setTopic(null);
+    setQuery("");
+    setName("All");
+    setYear("All");
+    setLocation("All");
+    setPage(1);
+    if (searchParams.has("topic") || searchParams.has("media")) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   /* pager state (Previous / numbers / Next, centered under the grid) */
   const pageCount = Math.max(Math.ceil(filtered.length / PAGE_SIZE), 1);
@@ -414,7 +538,9 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
             setLocation={setLocation}
             counts={counts}
             options={options}
-            chips={info?.topic_options ?? []}
+            chips={chips}
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={clearFilters}
             items={availableItems}
             sectorLabel={info?.title ?? sector}
             sectorOptions={sectorOptions}
@@ -447,25 +573,41 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                   <button
                     type="button"
                     className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-[14px] border-0 bg-gray-200 p-0 text-left"
-                    onClick={() => setLightbox(pageStart + i)}
+                    onClick={() => {
+                      if (it.showcaseCard) {
+                        setShowcaseModalCard(it.showcaseCard);
+                      } else {
+                        setLightbox(pageStart + i);
+                      }
+                    }}
                     aria-label={`Open ${it.title}`}
                   >
-                    <img
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
-                      src={it.thumbnail_url ?? it.image_url ?? ""}
-                      alt={it.alt_text ?? it.title}
-                      loading="lazy"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        if (!img.dataset.fallback && it.image_url && it.image_url !== img.src) {
-                          img.dataset.fallback = "1";
-                          img.src = it.image_url;
-                        } else {
-                          img.classList.add("invisible");
-                          setFailedItemImages((prev) => ({ ...prev, [it.id]: true }));
-                        }
-                      }}
-                    />
+                    {it.media_type === "video" && !it.thumbnail_url && !it.image_url && it.video_url ? (
+                      <video
+                        className="absolute inset-0 h-full w-full bg-slate-950 object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                        src={it.video_url}
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <img
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                        src={it.thumbnail_url ?? it.image_url ?? ""}
+                        alt={it.alt_text ?? it.title}
+                        loading="lazy"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallback && it.image_url && it.image_url !== img.src) {
+                            img.dataset.fallback = "1";
+                            img.src = it.image_url;
+                          } else {
+                            img.classList.add("invisible");
+                            setFailedItemImages((prev) => ({ ...prev, [it.id]: true }));
+                          }
+                        }}
+                      />
+                    )}
                     <span className="absolute left-[10px] top-[10px] z-[2] rounded-full bg-[rgba(17,17,17,0.82)] px-3 py-[5px] text-[11px] leading-[1.2] tracking-[0.02em] text-white">
                       {it.media_type === "video" ? "Video" : "Photo"}
                     </span>
@@ -551,7 +693,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
         </>
       )}
 
-      {/* lightbox */}
+      {/* lightbox (existing Rareminds items) */}
       {lightbox !== null && filtered[lightbox] ? (
         <Lightbox
           item={filtered[lightbox]}
@@ -561,6 +703,14 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
           onClose={() => setLightbox(null)}
           onPrev={() => move(-1)}
           onNext={() => move(1)}
+        />
+      ) : null}
+
+      {/* white Learner Showcase detail modal (SkillPassport items) */}
+      {showcaseModalCard ? (
+        <ShowcaseDetailModal
+          card={showcaseModalCard}
+          onClose={() => setShowcaseModalCard(null)}
         />
       ) : null}
     </section>
@@ -616,6 +766,8 @@ type FilterBarProps = {
    *  Categories dropdown value). */
   sectorLabel: string;
   sectorOptions: Array<Pick<SectorInfo, "slug" | "title">>;
+  hasActiveFilters: boolean;
+  onClearFilters: () => void;
 };
 
 const FilterBar: React.FC<FilterBarProps> = (p) => {
@@ -753,9 +905,9 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
         </div>
       </div>
 
-      {/* topic chips */}
-      {p.chips.length > 0 ? (
-        <div className="flex flex-wrap gap-[10px]">
+      {/* topic chips + clear filters */}
+      {p.chips.length > 0 || p.hasActiveFilters ? (
+        <div className="flex flex-wrap items-center gap-[10px]">
           {p.chips.map((c) => (
             <button
               key={c}
@@ -767,6 +919,16 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
               {c}
             </button>
           ))}
+          {p.hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={p.onClearFilters}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e3c583] bg-[#fdf6e4] px-[14px] py-[7px] text-[13px] font-medium text-[#111] transition-colors hover:bg-[#f0d9a6]"
+            >
+              <X size={14} aria-hidden="true" />
+              <span>Clear filters</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 
