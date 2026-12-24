@@ -1370,7 +1370,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { sendEmailNotification } from "@/services/emailBff";
-import { formatCompanyAddressLine } from "@/constants/companySettings";
+import { formatCompanyAddressLine, formatRegisteredAddressLine, hasRegisteredAddress } from "@/constants/companySettings";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 const ContactPage: React.FC = () => {
    const { toast } = useToast();
@@ -1677,17 +1677,20 @@ const ContactPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
-            <FaBuilding aria-hidden="true" className="mt-1 shrink-0" />
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em]">Registered Office</p>
-              <p>
-                {companySettingsLoading
-                  ? 'Loading company settings...'
-                  : companySettings.registered_address}
-              </p>
+          {/* The registered office is optional: show it only after loading, and only when it is set */}
+          {!companySettingsLoading && hasRegisteredAddress(companySettings) && (
+            <div className="flex items-start gap-3">
+              <FaBuilding aria-hidden="true" className="mt-1 shrink-0" />
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.12em]">Registered Office</p>
+                <p>
+                  {companySettings.registered_address}
+                  <br />
+                  {formatRegisteredAddressLine(companySettings)}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           <hr className="border-white/35" />
 
