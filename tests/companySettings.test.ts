@@ -11,6 +11,7 @@ const saved = {
   state: ' Karnataka ',
   pincode: ' 570001 ',
   logo_url: ' https://example.com/company-logo.webp ',
+  registered_address: '  12, MG Road, Bengaluru 560001  ',
 };
 
 test('empty settings use the approved address and bundled logo', () => {
@@ -22,6 +23,7 @@ test('valid dashboard values override defaults and are trimmed', () => {
   assert.deepEqual(normalizeCompanySettings(saved), {
     office_address: 'Updated office', city: 'Mysuru', state: 'Karnataka',
     pincode: '570001', logo_url: 'https://example.com/company-logo.webp',
+    registered_address: '12, MG Road, Bengaluru 560001',
   });
 });
 
@@ -55,4 +57,21 @@ test('normalization does not mutate defaults or dashboard data', () => {
   normalizeCompanySettings(saved);
   assert.equal(DEFAULT_COMPANY_SETTINGS.city, 'Bengaluru');
   assert.deepEqual(saved, original);
+});
+
+test('a missing registered address uses the approved registered address', () => {
+  for (const registered_address of [undefined, null, '', '   ', 42]) {
+    const settings = normalizeCompanySettings({ ...saved, registered_address });
+    assert.equal(settings.registered_address, DEFAULT_COMPANY_SETTINGS.registered_address);
+  }
+});
+
+test('the registered address and the current address fall back separately', () => {
+  const brokenCurrent = normalizeCompanySettings({ ...saved, pincode: '123' });
+  assert.equal(brokenCurrent.office_address, DEFAULT_COMPANY_SETTINGS.office_address);
+  assert.equal(brokenCurrent.registered_address, '12, MG Road, Bengaluru 560001');
+
+  const missingRegistered = normalizeCompanySettings({ ...saved, registered_address: null });
+  assert.equal(missingRegistered.office_address, 'Updated office');
+  assert.equal(missingRegistered.registered_address, DEFAULT_COMPANY_SETTINGS.registered_address);
 });

@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabaseClient';
 import type { CompanySettings } from '../types/companySettings';
 import { normalizeCompanySettings } from '../constants/companySettings';
 
-const COMPANY_SETTINGS_SELECT = 'office_address, city, state, pincode, logo_url';
+const COMPANY_SETTINGS_SELECT = 'office_address, city, state, pincode, logo_url, registered_address';
 
 export async function getCompanySettings(): Promise<CompanySettings> {
   const { data, error } = await supabase
