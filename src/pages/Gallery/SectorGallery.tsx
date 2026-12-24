@@ -155,9 +155,12 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
 
   useEffect(() => {
     let cancelled = false;
+    const showcaseController = new AbortController();
 
     async function load() {
-      setLoading(true);
+      // Only show skeleton on initial load (loading === true from useState) or sector change
+      const isInitialLoad = !info;
+      if (isInitialLoad) setLoading(true);
       setError(null);
 
       try {
@@ -180,21 +183,27 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
 
         // Placement rows join the published items.
         //    Never use select('*') on gallery_item_sectors: two columns are private.
-        const [itemsRes, showcaseCards] = await Promise.all([
-          supabase
-            .from("gallery_item_sectors")
-            .select(`topics, sort_order, gallery_items(${ITEM_COLUMNS})`)
-            .eq("sector_id", (sectorRow as SectorInfo).id)
-            .order("sort_order", { ascending: true }),
-          sector === "school-students"
-            ? fetchApprovedLearnerShowcase(40).catch(() => [] as LearnerShowcaseCard[])
-            : Promise.resolve([] as LearnerShowcaseCard[]),
-        ]);
+        const itemsRes = await supabase
+          .from("gallery_item_sectors")
+          .select(`topics, sort_order, gallery_items(${ITEM_COLUMNS})`)
+          .eq("sector_id", (sectorRow as SectorInfo).id)
+          .order("sort_order", { ascending: true });
 
         const { data, error: itemsError } = itemsRes;
 
         if (itemsError) {
           console.warn("Could not load gallery items for sector:", itemsError.message);
+        }
+
+        // Load showcase cards independently (don't block core gallery)
+        let showcaseCards: LearnerShowcaseCard[] = [];
+        if (sector === "school-students") {
+          try {
+            showcaseCards = await fetchApprovedLearnerShowcase(40, showcaseController.signal);
+          } catch (err) {
+            console.warn("Could not load learner showcase cards:", err);
+            // Silently fail; showcase is optional
+          }
         }
 
         if (!cancelled) {
@@ -277,6 +286,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
     load();
     return () => {
       cancelled = true;
+      showcaseController.abort();
     };
   }, [sector, refreshTick]);
 
@@ -458,13 +468,30 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
   };
 
   /* lightbox keyboard shortcuts + scroll lock */
+  // Build a list of items suitable for lightbox (exclude learner showcase cards)
+  const lightboxItems = useMemo(
+    () => filtered.filter((it) => !it.showcaseCard),
+    [filtered],
+  );
+
   const move = useCallback(
     (step: number) => {
-      setLightbox((i) =>
-        i === null ? null : (i + step + filtered.length) % Math.max(filtered.length, 1),
-      );
+      setLightbox((i) => {
+        if (i === null) return null;
+        // Find the current item in lightboxItems
+        const currentItem = filtered[i];
+        if (!currentItem || currentItem.showcaseCard) return null; // Invalid state
+        
+        const currentIndex = lightboxItems.indexOf(currentItem);
+        if (currentIndex === -1) return null;
+        
+        // Navigate within lightboxItems only
+        const nextIndex = (currentIndex + step + lightboxItems.length) % Math.max(lightboxItems.length, 1);
+        const nextItem = lightboxItems[nextIndex];
+        return filtered.indexOf(nextItem);
+      });
     },
-    [filtered.length],
+    [filtered, lightboxItems],
   );
 
   useEffect(() => {

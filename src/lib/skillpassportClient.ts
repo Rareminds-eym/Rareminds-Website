@@ -135,25 +135,42 @@ function resolvePublicGalleryMediaUrl(raw?: string | null): string | null {
 
 export async function fetchApprovedLearnerShowcase(
   limit = 40,
+  signal?: AbortSignal,
 ): Promise<LearnerShowcaseCard[]> {
   let rows: RawGalleryPublicationRow[] | null = null;
 
   if (spApiUrl) {
     try {
-      const response = await fetch(`${spApiUrl}/api/public-gallery?limit=${limit}`, {
-        cache: 'no-store',
-      });
-      if (response.ok) {
-        const json = (await response.json()) as {
-          success?: boolean;
-          items?: RawGalleryPublicationRow[];
-        };
-        if (json?.success && Array.isArray(json.items)) {
-          rows = json.items;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      
+      try {
+        const response = await fetch(`${spApiUrl}/api/public-gallery?limit=${limit}`, {
+          cache: 'no-store',
+          signal: signal || controller.signal,
+        });
+        
+        if (!response.ok) {
+          console.warn(
+            `[LearnerShowcase] Public API returned ${response.status}: ${response.statusText}, trying Supabase fallback`,
+          );
+        } else {
+          const json = (await response.json()) as {
+            success?: boolean;
+            items?: RawGalleryPublicationRow[];
+          };
+          if (json?.success && Array.isArray(json.items)) {
+            rows = json.items;
+          }
         }
+      } finally {
+        clearTimeout(timeoutId);
       }
     } catch (err) {
-      console.warn('[LearnerShowcase] Public API fetch failed, trying Supabase fallback:', err);
+      const isAborted = err instanceof Error && (err.name === 'AbortError' || err.message.includes('abort'));
+      if (!isAborted) {
+        console.warn('[LearnerShowcase] Public API fetch failed, trying Supabase fallback:', err);
+      }
     }
   }
 

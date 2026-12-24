@@ -312,10 +312,25 @@ const ShowcaseStage: React.FC<{
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const pausedRef = useRef(paused);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const visibleRef = useRef(true);
 
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+
+  // Track visibility: skip DOM/canvas work when off-screen
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visibleRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const n = cards.length;
@@ -333,6 +348,7 @@ const ShowcaseStage: React.FC<{
     let elapsed = 0;
     let shown = -1;
     let burstCycle = -1;
+    let laidOut = false;
 
     const burst = (w: number, h: number) => {
       for (let i = 0; i < 80; i += 1) {
@@ -353,6 +369,15 @@ const ShowcaseStage: React.FC<{
     const frame = (now: number) => {
       const dt = Math.min(now - last, 100);
       last = now;
+      
+      // Skip all DOM and canvas work while off-screen, tab hidden or modal open.
+      // The first frame always runs so the cards get their initial layout.
+      if (laidOut && (!visibleRef.current || pausedRef.current || document.hidden)) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      laidOut = true;
+
       if (!pausedRef.current && !document.hidden) elapsed += dt;
 
       const w = stage.clientWidth;
@@ -607,15 +632,21 @@ export const LearnerShowcase: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetchApprovedLearnerShowcase(40)
+    const controller = new AbortController();
+    
+    fetchApprovedLearnerShowcase(40, controller.signal)
       .then((data) => {
         if (!cancelled) setCards(data);
+      })
+      .catch(() => {
+        if (!cancelled) setCards([]);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 
@@ -668,14 +699,14 @@ export const LearnerShowcase: React.FC = () => {
 
       <div className="relative mx-auto max-w-[1440px] px-5 py-10 md:px-14 md:py-12">
         <div className="mb-0 md:mb-2 lg:mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-left font-[Georgia,Times_New_Roman,serif] text-2xl font-bold text-[#111] md:text-[30px]">
-            Learners Showcase
-          </h2>
+          <h2 className="w-full text-center font-[Georgia,Times_New_Roman,serif] text-xl font-bold text-[#111] md:w-auto md:text-left md:text-[30px]">
+  Learners Showcase
+</h2>
 
           <div
             role="group"
             aria-label="Filter showcase"
-            className="inline-flex rounded-full border border-[#d9d1c3] bg-[rgba(255,252,247,0.8)] p-1 shadow-sm backdrop-blur"
+            className="inline-flex max-w-full rounded-full border border-[#d9d1c3] bg-[rgba(255,252,247,0.8)] p-1 shadow-sm backdrop-blur"
           >
             {tabs.map((tab) => (
               <button
@@ -683,7 +714,7 @@ export const LearnerShowcase: React.FC = () => {
                 type="button"
                 aria-pressed={filter === tab.id}
                 onClick={() => setFilter(tab.id)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${filter === tab.id
+                className={`rounded-full px-3 py-1.5 text-xs md:px-4 md:py-2 md:text-sm font-semibold transition-colors ${filter === tab.id
                   ? 'bg-[#1d1a16] text-white'
                   : 'text-[#6b6459] hover:text-[#1d1a16]'
                   }`}
@@ -697,6 +728,10 @@ export const LearnerShowcase: React.FC = () => {
 
         {loading ? (
           <div className="h-[clamp(200px,58vw,260px)] md:h-[clamp(300px,50vw,460px)] lg:h-[clamp(320px,64vh,680px)] animate-pulse rounded-2xl bg-slate-200/60" />
+        ) : visibleCards.length === 0 ? (
+          <div className="h-[clamp(200px,58vw,260px)] md:h-[clamp(300px,50vw,460px)] lg:h-[clamp(320px,64vh,680px)] flex items-center justify-center rounded-2xl bg-slate-100/50">
+            <p className="text-center text-slate-500 text-sm">No {filter === 'all' ? 'learner projects or certificates' : filter === 'project' ? 'projects' : 'certificates'} to display.</p>
+          </div>
         ) : (
           <ShowcaseStage
             key={filter}
