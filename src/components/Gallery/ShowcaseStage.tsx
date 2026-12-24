@@ -7,6 +7,8 @@ import {
   SHOWCASE_CYCLE_MS,
   SHOWCASE_HOLD_MS,
   SHOWCASE_MOVE_MS,
+  SHOWCASE_SPARK_GOLD_RGB,
+  SHOWCASE_SPARK_WHITE_RGB,
 } from '@/constants/learnerShowcase';
 import { ShowcaseCardSlide } from './ShowcaseCardSlide';
 
@@ -95,7 +97,7 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
           vy: Math.sin(angle) * speed * 0.8,
           life: 1,
           size: 1 + Math.random() * 2.2,
-          rgb: Math.random() < 0.65 ? '201,162,39' : '255,255,255',
+          rgb: Math.random() < 0.65 ? SHOWCASE_SPARK_GOLD_RGB : SHOWCASE_SPARK_WHITE_RGB,
         });
       }
     };
@@ -188,7 +190,7 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
       // Light ring + gold sparks on every hand-off
       ctx.clearRect(0, 0, w, h);
       if (moving && !reduce) {
-        ctx.strokeStyle = `rgba(201,162,39,${(1 - fr) * 0.6})`;
+        ctx.strokeStyle = `rgba(${SHOWCASE_SPARK_GOLD_RGB},${(1 - fr) * 0.6})`;
         ctx.lineWidth = 1 + (1 - fr) * 4;
         ctx.beginPath();
         ctx.ellipse(w / 2, h / 2, fr * w * 0.5, fr * h * 0.42, 0, 0, Math.PI * 2);

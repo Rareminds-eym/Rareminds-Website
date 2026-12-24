@@ -57,7 +57,7 @@ export const ShowcaseDetailModal: React.FC<ShowcaseDetailModalProps> = ({ card, 
               {card.mediaKind === 'video' && card.mediaUrl ? (
                 <video
                   key={card.mediaUrl}
-                  src={card.mediaUrl}
+                  src={resolveGalleryMediaUrl(card.mediaUrl)}
                   controls
                   autoPlay
                   playsInline
@@ -78,6 +78,7 @@ export const ShowcaseDetailModal: React.FC<ShowcaseDetailModalProps> = ({ card, 
                     src={card.mediaUrl}
                     alt={card.title}
                     fit="contain"
+                    loading="lazy"
                     onLoad={(e) => {
                       const img = e.currentTarget;
                       if (img.naturalWidth && img.naturalHeight) {

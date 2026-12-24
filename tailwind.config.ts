@@ -12,13 +12,36 @@ export default {
       padding: '1rem',
     },
     extend: {
+      screens: {
+        'gallery-search': '641px',
+        'gallery-desktop': '1025px',
+      },
       fontFamily: {
         sans: ['Poppins', 'sans-serif'],
       },
       spacing: {
         'showcase-dot-gap': '7px',
+        'showcase-chip-gap': '10px',
+        'showcase-chip-x': '14px',
+        'showcase-chip-y': '7px',
         'showcase-word-sm-top': '44%',
         'showcase-word-lg-top': '54%',
+        'gallery-badge-y': '5px',
+        'gallery-tab-y': '9px',
+        'gallery-control-y': '11px',
+        'gallery-chip-x': '15px',
+        'gallery-tab-x': '18px',
+        'gallery-5.5': '22px',
+        'gallery-6.5': '26px',
+        'gallery-7.5': '30px',
+        'gallery-8.5': '34px',
+        'gallery-10.5': '42px',
+        'gallery-11.5': '46px',
+        'gallery-nav-offset': '46px',
+        'gallery-lightbox-pb': '76px',
+        'gallery-nav-top': '88px',
+        'gallery-back-mt': '88px',
+        'gallery-dropdown-top': 'calc(100% + 6px)',
         'gallery-thumb': '4.5rem',    // 72px - MediaGallery mobile thumbnail height
         // NaanStrategicAlignment component dimensions
         'icon-lg': '38px',            // Desktop icon circle width/height
@@ -78,11 +101,20 @@ export default {
         'conclusion-content-min': '300px',   // Minimum width for conclusion content card to prevent cramping
       },
       fontSize: {
-        // LearnerShowcase responsive typography tokens
+        // LearnerShowcase & SectorGallery typography tokens
         'showcase-title': '30px',
         'showcase-caption': '22px',
+        'showcase-chip': '13px',
         'showcase-word-sm': 'clamp(75px, 16vw, 200px)',
         'showcase-word-lg': 'clamp(97px, 19vw, 280px)',
+        'gallery-2xs': '11px',
+        'gallery-card-xs': '11.5px',
+        'gallery-card-sm': '12.5px',
+        'gallery-card-title': '13.5px',
+        'gallery-md': '15px',
+        'gallery-section': '26px',
+        'gallery-hero': '44px',
+        'gallery-group-label': '0.7rem',
         // NaanCourseEnrollment responsive font sizes
         'course-title': 'clamp(13px, 3.5vw, 18px)',     // Course card title
         'course-count': 'clamp(13px, 3.5vw, 18px)',     // Total count
@@ -91,9 +123,14 @@ export default {
       },
       lineHeight: {
         'tight-plus': '1.35', // Card titles
+        'gallery-hero': '1.1',
+        'gallery-badge': '1.2',
+        'gallery-caption': '1.3',
       },
       letterSpacing: {
         'showcase-word': '-0.04em',
+        'gallery-badge': '0.02em',
+        'gallery-group': '0.04em',
         'course-tight': '-1.9px',    // Mobile word spacing for course descriptions
         'conclusion-tight': '-1.8px', // NaanConclusion mobile word spacing
       },
@@ -109,9 +146,16 @@ export default {
       },
       boxShadow: {
         'showcase-card': '0 40px 80px -30px rgba(15,23,42,0.55)',
+        'gallery-btn': '0 1px 2px rgba(0,0,0,0.04)',
+        'gallery-btn-hover': '0 2px 8px rgba(227,197,131,0.45)',
+        'gallery-tab-active': '0 1px 6px rgba(227,197,131,0.55)',
+        'gallery-input-focus': '0 1px 6px rgba(227,197,131,0.4)',
+        'gallery-drop-focus': '0 1px 6px rgba(227,197,131,0.45)',
+        'gallery-popover': '0 12px 32px rgba(0,0,0,0.12)',
         'conclusion-card': '8px 8px 20px rgba(0,0,0,0.12)', // NaanConclusion card shadow
       },
       dropShadow: {
+        'gallery-play': '0 4px 16px rgba(0,0,0,0.8)',
         'blue-box': '0 8px 10px rgba(79,62,236,0.25)',
         'conclusion-decorator': '0 4px 6px rgba(59,130,246,0.35)', // Blue decorative box shadow in conclusion mobile layout
         'conclusion-image': '0 10px 6px rgba(0,0,0,0.1)', // Image drop shadow in conclusion desktop/tablet layout
@@ -136,9 +180,12 @@ export default {
       },
       aspectRatio: {
         'banner': '1666/720', // Hero banner aspect ratio for desktop layout
+        'gallery-card': '4 / 3',
       },
       zIndex: {
         'showcase-fx': '200',
+        'gallery-overlay': '2',
+        'gallery-lightbox': '90',
         'timeline-line': '1',    // Timeline horizontal/vertical lines - behind dots and icons
         'timeline-dot': '2',     // Timeline dots - above lines, below endpoint dots  
         'timeline-endpoint': '5', // Timeline endpoint dots - above all timeline elements
@@ -148,11 +195,22 @@ export default {
         'showcase-stage-md': 'clamp(300px, 50vw, 460px)',
         'showcase-stage-lg': 'clamp(320px, 64vh, 680px)',
       },
+      minWidth: {
+        'gallery-page-btn': '44px',
+        'gallery-suggest': '280px',
+      },
       maxWidth: {
         'showcase-container': '1440px',
+        'gallery-desc': '620px',
+        'gallery-lightbox': '1100px',
       },
       maxHeight: {
         'showcase-modal': '90vh',
+        'gallery-dropdown': '260px',
+      },
+      scale: {
+        'showcase-hover': '1.06',
+        'gallery-play-hover': '1.08',
       },
       colors: {
         primary: {
@@ -220,14 +278,35 @@ export default {
           'ink-warm': '#1d1a16',
           muted: '#6b6459',
           border: '#d9d1c3',
+          surface: '#f1ede6',
+          gold: '#c9a227',
+          'aura-init': 'rgba(201, 162, 39, 0.3)',
+          'aura-soft': 'rgba(201, 162, 39, 0.28)',
+          shine: 'rgba(255, 255, 255, 0.95)',
           cream: 'rgba(255,252,247,0.85)',
           'cream-soft': 'rgba(255,252,247,0.8)',
           'gold-border': '#e3c583',
           'gold-soft': '#fdf6e4',
           'gold-active': '#f0d9a6',
         },
+        gallery: {
+          'ink-deep': '#0a0a0a',
+          'lightbox-bg': '#0a0a0b',
+          'gold-tint': '#fffdf6',
+          'badge-bg': 'rgba(17,17,17,0.82)',
+          'status-bg': 'rgba(17,17,17,0.85)',
+          'play-bg': 'rgba(255,255,255,0.92)',
+          'glass-6': 'rgba(255,255,255,0.06)',
+          'glass-8': 'rgba(255,255,255,0.08)',
+          'glass-14': 'rgba(255,255,255,0.14)',
+          'glass-16': 'rgba(255,255,255,0.16)',
+          'glass-20': 'rgba(255,255,255,0.2)',
+          'glass-28': 'rgba(255,255,255,0.28)',
+        },
       },
       borderRadius: {
+        'gallery-control': '10px',
+        'gallery-card': '14px',
         'stat-1': '50px 15px 50px 15px',  // Custom asymmetric design - requires precise pixel values for visual balance
         'stat-2': '15px 50px 15px 50px',  // Alternating asymmetric pattern - matches design system requirements
         'blue-shape': '215px',            // Large decorative radius - specific to design mockup specifications
@@ -239,6 +318,8 @@ export default {
       width: {
         'mobile-player': '85%',   // Mobile media player width - 85% intentionally chosen for optimal mobile viewing (not spacing scale) to maintain responsive margins while maximizing content area
         'max-content': 'max-content',  // Width based on content size - CSS intrinsic value required for horizontal scrolling animations
+        'gallery-search': '300px',
+        'gallery-skel-title': '55%',
       },
       left: {
         'center-offset': 'calc(50% - 195px)',  // Centers decorative elements on tablet screens - 195px is half of standard content width (390px) for precise alignment with content boundaries
@@ -246,8 +327,10 @@ export default {
       flex: {
         'image-column': '0 0 480px',  // Fixed flex item for image column in desktop layout - 480px is design-specified width for optimal image display and content balance
         'image-column-tablet': '0 0 100%',  // Full-width flex item for image column in tablet layout - 100% ensures image spans entire container width on smaller screens},
+        'gallery-drop': '1 1 160px',
       },
       animation: {
+        'gallery-pulse': 'g-pulse 1.4s ease-in-out infinite',
         float: 'float 6s ease-in-out infinite',
         'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         scroll: 'scroll 40s linear infinite',
@@ -340,9 +423,16 @@ export default {
       backgroundImage: {
         "hero-gradient":
           "linear-gradient(179.38deg, rgba(194, 251, 255, 0.203) 8.57%, rgba(255, 99, 99, 0.077) 57.93%, rgba(160, 248, 184, 0.182) 113.51%)",
+        'gallery-controls': 'linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0))',
       },
       transitionProperty: {
         width: "width",
+        'gallery-play': 'transform, background-color',
+        'gallery-pager': 'border-color, box-shadow, background-color, opacity',
+        'gallery-page': 'border-color, box-shadow',
+        'gallery-tab': 'background-color, border-color, color, box-shadow',
+        'gallery-chip': 'background-color, border-color, color',
+        'gallery-drop': 'border-color, background-color, box-shadow',
       },
       transitionTimingFunction: {
         'scroll-pause': 'cubic-bezier(0.4, 0, 0.2, 1)',

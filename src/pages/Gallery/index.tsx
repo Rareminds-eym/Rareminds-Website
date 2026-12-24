@@ -61,7 +61,7 @@ const Gallery: React.FC<GalleryProps> = ({ sector: sectorProp }) => {
           {isAcademyPath ? <AcademyHeader /> : null}
           {/* Sector nav bars are fixed at the top, so the content below
               needs the same top offset it gets on their sector pages. */}
-          <div className={isAcademyPath || isFixedNavPath ? "pt-[88px]" : undefined}>
+          <div className={isAcademyPath || isFixedNavPath ? "pt-gallery-nav-top" : undefined}>
             <SectorGallery sector={sector} />
           </div>
         </>

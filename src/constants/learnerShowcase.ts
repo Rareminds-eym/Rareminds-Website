@@ -3,6 +3,9 @@ export const SHOWCASE_MOVE_MS = 2000; // how long the hand-off to the next card 
 export const SHOWCASE_CYCLE_MS = SHOWCASE_HOLD_MS + SHOWCASE_MOVE_MS;
 export const SHOWCASE_FETCH_LIMIT = 40;
 
+export const SHOWCASE_SPARK_GOLD_RGB = '201,162,39';
+export const SHOWCASE_SPARK_WHITE_RGB = '255,255,255';
+
 // Soft colour wash behind the 3D stage; cycles with every card.
 export const SHOWCASE_AURA_COLORS = [
   'rgba(201,162,39,0.34)', // gold

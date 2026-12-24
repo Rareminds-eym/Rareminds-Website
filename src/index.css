@@ -534,11 +534,11 @@
 @property --ls-ac {
   syntax: '<color>';
   inherits: false;
-  initial-value: rgba(201, 162, 39, 0.3);
+  initial-value: theme('colors.showcase.aura-init');
 }
 
 .ls-section {
-  background: radial-gradient(70% 60% at 50% 40%, rgba(201, 162, 39, 0.28), transparent), #f1ede6;
+  background: radial-gradient(70% 60% at 50% 40%, theme('colors.showcase.aura-soft'), transparent), theme('colors.showcase.surface');
 }
 
 .ls-aura {
@@ -551,7 +551,7 @@
 }
 
 .ls-shine {
-  background-image: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.95) 50%, transparent 62%);
+  background-image: linear-gradient(115deg, transparent 38%, theme('colors.showcase.shine') 50%, transparent 62%);
   background-size: 260% 100%;
   background-repeat: no-repeat;
   background-position: var(--ls-sh, -150%) 0;
@@ -560,15 +560,15 @@
 }
 
 .ls-bg {
-  background-image: radial-gradient(#d9d1c3 1.3px, transparent 1.6px);
+  background-image: radial-gradient(theme('colors.showcase.border') 1.3px, transparent 1.6px);
   background-size: 30px 30px;
-  -webkit-mask-image: radial-gradient(70% 60% at 50% 50%, #000, transparent);
-  mask-image: radial-gradient(70% 60% at 50% 50%, #000, transparent);
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent);
+  mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent);
 }
 
 .ls-word {
-  color: color-mix(in srgb, #1d1a16 5%, transparent);
-  -webkit-text-stroke: 2px #d9d1c3;
+  color: color-mix(in srgb, theme('colors.showcase.ink-warm') 5%, transparent);
+  -webkit-text-stroke: 2px theme('colors.showcase.border');
   margin-left: var(--ls-wx, 0);
   opacity: 1;
   transform: translate(-50%, -50%);
@@ -580,7 +580,7 @@
   width: 8px;
   height: 8px;
   border-radius: 99px;
-  background: #6b6459;
+  background: theme('colors.showcase.muted');
   opacity: 0.4;
   transition: width 0.4s, opacity 0.4s;
 }
@@ -588,7 +588,7 @@
 .ls-dot.on {
   width: 26px;
   opacity: 1;
-  background: #c9a227;
+  background: theme('colors.showcase.gold');
 }
 
 @keyframes ls-drift {

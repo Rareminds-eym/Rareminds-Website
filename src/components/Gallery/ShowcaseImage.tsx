@@ -8,7 +8,7 @@ export interface ShowcaseImageProps {
   className?: string;
   fit?: 'cover' | 'contain';
   onLoad?: (e: React.SyntheticEvent<HTMLImageElement>) => void;
-  eager?: boolean;
+  loading?: 'lazy' | 'eager';
 }
 
 export const ShowcaseImage: React.FC<ShowcaseImageProps> = ({
@@ -17,7 +17,7 @@ export const ShowcaseImage: React.FC<ShowcaseImageProps> = ({
   className = 'h-full w-full',
   fit = 'cover',
   onLoad,
-  eager = false,
+  loading = 'lazy',
 }) => {
   const [failed, setFailed] = useState(false);
 
@@ -34,7 +34,7 @@ export const ShowcaseImage: React.FC<ShowcaseImageProps> = ({
     <img
       src={effectiveSrc}
       alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
+      loading={loading}
       onLoad={onLoad}
       onError={() => {
         if (!failed) setFailed(true);

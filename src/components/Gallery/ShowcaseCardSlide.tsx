@@ -28,7 +28,7 @@ export const ShowcaseCardSlide = React.forwardRef<HTMLDivElement, ShowcaseCardSl
     >
       {card.mediaKind === 'video' && card.mediaUrl ? (
         <video
-          src={card.mediaUrl}
+          src={resolveGalleryMediaUrl(card.mediaUrl)}
           muted
           playsInline
           preload="metadata"
@@ -49,7 +49,7 @@ export const ShowcaseCardSlide = React.forwardRef<HTMLDivElement, ShowcaseCardSl
             src={card.mediaUrl}
             alt={card.title}
             fit="contain"
-            eager
+            loading="eager"
             className="absolute inset-0 h-full w-full"
           />
         </>

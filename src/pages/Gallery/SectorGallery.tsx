@@ -256,15 +256,17 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
             .filter((card) => Boolean(card.mediaUrl))
             .map((card) => {
               const isVideo = card.mediaKind === "video";
+              const rawImageUrl = isVideo ? card.coverImage : card.mediaUrl;
+              const resolvedImageUrl = rawImageUrl ? resolveGalleryMediaUrl(rawImageUrl) : null;
               return {
                 id: `sp-${card.cardId}`,
                 media_type: isVideo ? "video" : "photo",
                 title: card.title,
                 caption: card.description || null,
                 alt_text: card.title,
-                image_url: isVideo ? card.coverImage : card.mediaUrl,
-                video_url: isVideo ? card.mediaUrl : null,
-                thumbnail_url: isVideo ? card.coverImage : card.mediaUrl,
+                image_url: resolvedImageUrl,
+                video_url: isVideo && card.mediaUrl ? resolveGalleryMediaUrl(card.mediaUrl) : null,
+                thumbnail_url: resolvedImageUrl,
                 video_provider: isVideo ? "hosted" : null,
                 subtitles_url: null,
                 event_year: card.year,
@@ -519,23 +521,23 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
 
   if (error && !loading) {
     return (
-      <p className="max-w-[620px] py-16 text-center text-[15px] leading-[1.5] text-gray-600">
+      <p className="max-w-gallery-desc py-16 text-center text-gallery-md leading-normal text-gray-600">
         {error}
       </p>
     );
   }
 
   return (
-    <section className="mx-auto max-w-[1440px] px-5 pb-10 pt-2 text-[#111] md:px-14 md:pb-16 md:pt-5">
+    <section className="mx-auto max-w-showcase-container px-5 pb-10 pt-2 text-showcase-ink md:px-14 md:pb-16 md:pt-5">
       {loading ? (
         /* skeleton while the query runs */
-        <div className="grid grid-cols-2 gap-4 min-[768px]:grid-cols-3 min-[768px]:gap-7 min-[1025px]:grid-cols-4" aria-busy="true">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-7 gallery-desktop:grid-cols-4" aria-busy="true">
           {skeletonGrid()}
         </div>
       ) : (
         <>
           {/* breadcrumb */}
-          <nav className="flex flex-wrap items-center gap-2 py-4 pb-2.5 text-[13px] text-gray-500 md:pt-[26px]" aria-label="Breadcrumb">
+          <nav className="flex flex-wrap items-center gap-2 py-4 pb-2.5 text-showcase-chip text-gray-500 md:pt-gallery-6.5" aria-label="Breadcrumb">
             <a className="text-gray-800 no-underline hover:underline" href="/">Home</a>
             <span className="text-gray-400">›</span>
             <span>{sectorTitle}</span>
@@ -544,15 +546,15 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
           </nav>
 
           {/* title + description */}
-          <h1 className="my-[6px] mb-[10px] font-[Georgia,Times_New_Roman,serif] text-[30px] font-bold leading-[1.1] text-[#0a0a0a] md:text-[44px]">{sectorTitle}</h1>
-          {info?.description ? <p className="max-w-[620px] text-[15px] leading-[1.5] text-gray-600">{info.description}</p> : null}
+          <h1 className="my-1.5 mb-showcase-chip-gap text-showcase-title font-bold leading-gallery-hero text-gallery-ink-deep md:text-gallery-hero">{sectorTitle}</h1>
+          {info?.description ? <p className="max-w-gallery-desc text-gallery-md leading-normal text-gray-600">{info.description}</p> : null}
 
           {/* gallery heading */}
-          <div className="mb-[18px] mt-[34px] flex items-baseline justify-between">
-            <h2 className="font-[Georgia,Times_New_Roman,serif] text-[26px] font-bold text-[#0a0a0a]">
+          <div className="mb-gallery-tab-x mt-gallery-8.5 flex items-baseline justify-between">
+            <h2 className="text-gallery-section font-bold text-gallery-ink-deep">
               Gallery
             </h2>
-            <span className="text-[13px] text-[#4b5563]">{items.length} items</span>
+            <span className="text-showcase-chip text-gray-600">{items.length} items</span>
           </div>
 
           {/* filter bar */}
@@ -580,10 +582,10 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
           />
 
           {/* grid of media cards (current page only) */}
-          <div className="grid grid-cols-2 gap-4 min-[768px]:grid-cols-3 min-[768px]:gap-7 min-[1025px]:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-7 gallery-desktop:grid-cols-4">
             {filtered.length === 0 ? (
               <p
-                className="col-span-full py-10 text-center text-[13px] text-[#4b5563]"
+                className="col-span-full py-10 text-center text-showcase-chip text-gray-600"
                 role="status"
               >
                 {query.trim()
@@ -605,7 +607,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                 >
                   <button
                     type="button"
-                    className="group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-[14px] border-0 bg-gray-200 p-0 text-left"
+                    className="group relative block aspect-gallery-card w-full cursor-pointer overflow-hidden rounded-gallery-card border-0 bg-gray-200 p-0 text-left"
                     onClick={() => {
                       if (it.showcaseCard) {
                         setShowcaseModalCard(it.showcaseCard);
@@ -617,7 +619,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                   >
                     {it.media_type === "video" && !it.thumbnail_url && !it.image_url && it.video_url ? (
                       <video
-                        className="absolute inset-0 h-full w-full bg-slate-950 object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                        className="absolute inset-0 h-full w-full bg-slate-950 object-cover transition-transform duration-500 group-hover:scale-showcase-hover"
                         src={it.video_url}
                         muted
                         playsInline
@@ -625,7 +627,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                       />
                     ) : (
                       <img
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-showcase-hover"
                         src={it.thumbnail_url ?? it.image_url ?? ""}
                         alt={it.alt_text ?? it.title}
                         loading="lazy"
@@ -641,34 +643,34 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                         }}
                       />
                     )}
-                    <span className="absolute left-[10px] top-[10px] z-[2] rounded-full bg-[rgba(17,17,17,0.82)] px-3 py-[5px] text-[11px] leading-[1.2] tracking-[0.02em] text-white">
+                    <span className="absolute left-showcase-chip-gap top-showcase-chip-gap z-gallery-overlay rounded-full bg-gallery-badge-bg px-3 py-gallery-badge-y text-gallery-2xs leading-gallery-badge tracking-gallery-badge text-white">
                       {it.media_type === "video" ? "Video" : "Photo"}
                     </span>
                     {it.media_type === "video" ? (
-                      <span className="absolute left-1/2 top-1/2 z-[2] flex h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[rgba(255,255,255,0.92)] text-[#111] transition-[transform,background-color] duration-300 group-hover:scale-[1.08] group-hover:bg-white">
+                      <span className="absolute left-1/2 top-1/2 z-gallery-overlay flex h-gallery-11.5 w-gallery-11.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-gallery-play-bg text-showcase-ink transition-gallery-play duration-300 group-hover:scale-gallery-play-hover group-hover:bg-white">
                         <Play size={18} className="ml-0.5" />
                       </span>
                     ) : null}
                     {(it.organization_name || it.location || it.event_year) ? (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] bg-gradient-to-t from-black/85 via-black/50 to-transparent px-3 pb-2.5 pt-8 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-gallery-overlay bg-gradient-to-t from-black/85 via-black/50 to-transparent px-3 pb-2.5 pt-8 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                         {it.organization_name ? (
-                          <p className="truncate text-[12.5px] font-medium leading-tight text-white">
+                          <p className="truncate text-gallery-card-sm font-medium leading-tight text-white">
                             {it.organization_name}
                           </p>
                         ) : null}
                         {(it.location || it.event_year) ? (
-                          <p className="mt-0.5 truncate text-[11.5px] leading-tight text-gray-200">
+                          <p className="mt-0.5 truncate text-gallery-card-xs leading-tight text-gray-200">
                             {[it.location, it.event_year].filter(Boolean).join(" • ")}
                           </p>
                         ) : null}
                       </div>
                     ) : null}
                   </button>
-                  <h3 className="mt-[10px] text-[13.5px] font-medium leading-[1.35] text-gray-900">
+                  <h3 className="mt-showcase-chip-gap text-gallery-card-title font-medium leading-tight-plus text-gray-900">
                     {it.title}
                   </h3>
                   {(it.organization_name || it.location || it.event_year) ? (
-                    <p className="mt-0.5 truncate text-[12px] leading-[1.35] text-gray-500 md:hidden">
+                    <p className="mt-0.5 truncate text-xs leading-tight-plus text-gray-500 md:hidden">
                       {[it.organization_name, it.location, it.event_year].filter(Boolean).join(" • ")}
                     </p>
                   ) : null}
@@ -680,13 +682,13 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
           {/* pager (Previous / numbers / Next, centered under the grid) */}
           {filtered.length > 0 ? (
             <nav
-              className="mt-7 flex flex-wrap items-center justify-center gap-[14px]"
+              className="mt-7 flex flex-wrap items-center justify-center gap-showcase-chip-x"
               data-gallery-pager
               aria-label="Gallery pages"
             >
               <button
                 type="button"
-                className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-gray-200 bg-white px-5 text-[15px] font-medium leading-none text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color,opacity] duration-200 enabled:hover:border-[#e3c583] enabled:hover:bg-[#fffdf6] enabled:hover:shadow-[0_2px_8px_rgba(227,197,131,0.45)] enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]"
+                className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-gallery-control border border-gray-200 bg-white px-5 text-gallery-md font-medium leading-none text-gray-900 shadow-gallery-btn transition-gallery-pager duration-200 enabled:hover:border-showcase-gold-border enabled:hover:bg-gallery-gold-tint enabled:hover:shadow-gallery-btn-hover enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-showcase-gold-border"
                 disabled={page === 1}
                 onClick={() => goToPage(page - 1)}
                 aria-label="Previous page"
@@ -699,7 +701,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
                 <button
                   key={n}
                   type="button"
-                  className={`inline-flex h-11 min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-gray-200 bg-white px-3 text-[15px] text-gray-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow] duration-200 hover:border-[#e3c583] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]${n === page ? " min-w-9 cursor-default border-0 bg-transparent px-1 font-medium text-gray-700 shadow-none" : ""}`}
+                  className={`inline-flex h-11 min-w-gallery-page-btn cursor-pointer items-center justify-center rounded-gallery-control border border-gray-200 bg-white px-3 text-gallery-md text-gray-800 shadow-gallery-btn transition-gallery-page duration-200 hover:border-showcase-gold-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-showcase-gold-border${n === page ? " min-w-9 cursor-default border-0 bg-transparent px-1 font-medium text-gray-700 shadow-none" : ""}`}
                   aria-current={n === page ? "page" : undefined}
                   aria-label={n === page ? `Page ${n}, current page` : `Go to page ${n}`}
                   onClick={() => goToPage(n)}
@@ -710,7 +712,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
 
               <button
                 type="button"
-                className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-gray-200 bg-white px-5 text-[15px] font-medium leading-none text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,background-color,opacity] duration-200 enabled:hover:border-[#e3c583] enabled:hover:bg-[#fffdf6] enabled:hover:shadow-[0_2px_8px_rgba(227,197,131,0.45)] enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3c583]"
+                className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-gallery-control border border-gray-200 bg-white px-5 text-gallery-md font-medium leading-none text-gray-900 shadow-gallery-btn transition-gallery-pager duration-200 enabled:hover:border-showcase-gold-border enabled:hover:bg-gallery-gold-tint enabled:hover:shadow-gallery-btn-hover enabled:active:translate-y-px disabled:cursor-default disabled:bg-gray-50 disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-showcase-gold-border"
                 disabled={page === pageCount}
                 onClick={() => goToPage(page + 1)}
                 aria-label="Next page"
@@ -757,8 +759,8 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
 function skeletonGrid() {
   return SKELETON_KEYS.map((key, i) => (
     <div key={key}>
-      <div className="aspect-[4/3] animate-[g-pulse_1.4s_ease-in-out_infinite] rounded-[14px] bg-gray-200" style={{ animationDelay: `${i * 0.09}s` }} />
-      <div className="mt-[10px] h-3 w-[55%] animate-[g-pulse_1.4s_ease-in-out_infinite] rounded-md bg-gray-200" style={{ animationDelay: `${i * 0.09}s` }} />
+      <div className="aspect-gallery-card animate-gallery-pulse rounded-gallery-card bg-gray-200" style={{ animationDelay: `${i * 0.09}s` }} />
+      <div className="mt-showcase-chip-gap h-3 w-gallery-skel-title animate-gallery-pulse rounded-md bg-gray-200" style={{ animationDelay: `${i * 0.09}s` }} />
     </div>
   ));
 }
@@ -849,14 +851,14 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
   return (
     <div className="flex flex-col gap-4" data-gallery-filter-bar>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex flex-wrap gap-[10px]" role="tablist" aria-label="Media type">
+        <div className="inline-flex flex-wrap gap-showcase-chip-gap" role="tablist" aria-label="Media type">
           {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
               role="tab"
               aria-selected={p.tab === t.key}
-              className={`cursor-pointer whitespace-nowrap rounded-full border border-gray-200 bg-white px-[18px] py-[9px] text-[13px] text-gray-800 transition-[background-color,border-color,color,box-shadow] duration-200${p.tab === t.key ? " border-[#f0d9a6] bg-[#f0d9a6] font-semibold text-[#111] shadow-[0_1px_6px_rgba(227,197,131,0.55)]" : " hover:border-[#e3c583]"}`}
+              className={`cursor-pointer whitespace-nowrap rounded-full border border-gray-200 bg-white px-gallery-tab-x py-gallery-tab-y text-showcase-chip text-gray-800 transition-gallery-tab duration-200${p.tab === t.key ? " border-showcase-gold-active bg-showcase-gold-active font-semibold text-showcase-ink shadow-gallery-tab-active" : " hover:border-showcase-gold-border"}`}
               onClick={() => p.setTab(t.key)}
             >
               {t.label}
@@ -864,10 +866,10 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
           ))}
         </div>
 
-        <div className="relative w-full min-[641px]:w-[300px] min-[641px]:max-w-full" ref={searchRef}>
+        <div className="relative w-full gallery-search:w-gallery-search gallery-search:max-w-full" ref={searchRef}>
           <input
             type="text"
-            className="w-full rounded-[10px] border border-gray-200 bg-white py-[11px] pl-4 pr-16 text-[13px] text-[#111] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-gray-400 focus:border-[#e3c583] focus:shadow-[0_1px_6px_rgba(227,197,131,0.4)]"
+            className="w-full rounded-gallery-control border border-gray-200 bg-white py-gallery-control-y pl-4 pr-16 text-showcase-chip text-showcase-ink outline-none transition-gallery-page duration-200 placeholder:text-gray-400 focus:border-showcase-gold-border focus:shadow-gallery-input-focus"
             value={draft}
             placeholder="Search title or caption"
             aria-label="Search title or caption"
@@ -884,7 +886,7 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
           {draft ? (
             <button
               type="button"
-              className="absolute right-9 top-1/2 flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-1.5 text-gray-500 hover:text-[#111]"
+              className="absolute right-9 top-1/2 flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-1.5 text-gray-500 hover:text-showcase-ink"
               aria-label="Clear search"
               onClick={() => {
                 setDraft("");
@@ -896,7 +898,7 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
           ) : null}
           <button
             type="button"
-            className="absolute right-1 top-1/2 flex h-[30px] w-[30px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f0d9a6] text-[#111] hover:bg-[#e3c583]"
+            className="absolute right-1 top-1/2 flex h-gallery-7.5 w-gallery-7.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border-0 bg-showcase-gold-active text-showcase-ink hover:bg-showcase-gold-border"
             aria-label="Search"
             onClick={() => submit(draft)}
           >
@@ -904,10 +906,10 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
           </button>
 
           {suggestOn ? (
-            <div className="absolute left-0 top-[calc(100%+6px)] z-[30] w-full min-w-[280px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)]" role="listbox" aria-label="Search suggestions">
+            <div className="absolute left-0 top-gallery-dropdown-top z-30 w-full min-w-gallery-suggest rounded-xl border border-gray-200 bg-white p-1.5 shadow-gallery-popover" role="listbox" aria-label="Search suggestions">
               {suggestions.length > 0 ? (
                 <>
-                  <div className="px-[10px] py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.04em] text-gray-400">
+                  <div className="px-showcase-chip-gap py-1.5 text-gallery-group-label font-semibold uppercase tracking-gallery-group text-gray-400">
                     {q ? "Media titles in this sector" : "All photos & videos in this sector"}
                   </div>
                   {suggestions.map((it, i) => (
@@ -916,12 +918,12 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
                       role="option"
                       aria-selected={i === 0}
                       tabIndex={0}
-                      className={`flex cursor-pointer items-center justify-between gap-[10px] rounded-lg px-[10px] py-2 hover:bg-gray-100${i === 0 ? " bg-gray-100" : ""}`}
+                      className={`flex cursor-pointer items-center justify-between gap-showcase-chip-gap rounded-lg px-showcase-chip-gap py-2 hover:bg-gray-100${i === 0 ? " bg-gray-100" : ""}`}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => submit(it.title)}
                       onKeyDown={(e) => e.key === "Enter" && submit(it.title)}
                     >
-                      <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-[#111]">{it.title}</span>
+                      <span className="overflow-hidden text-ellipsis whitespace-nowrap text-showcase-chip text-showcase-ink">{it.title}</span>
                       <span className="shrink-0 text-xs text-gray-500">
                         {it.media_type === "photo" ? "Photo" : "Video"}
                       </span>
@@ -929,7 +931,7 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
                   ))}
                 </>
               ) : (
-                <div className="px-[10px] py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.04em] text-gray-400">
+                <div className="px-showcase-chip-gap py-1.5 text-gallery-group-label font-semibold uppercase tracking-gallery-group text-gray-400">
                   No photos or videos match “{draft.trim()}” in this sector
                 </div>
               )}
@@ -940,12 +942,12 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
 
       {/* topic chips + clear filters */}
       {p.chips.length > 0 || p.hasActiveFilters ? (
-        <div className="flex flex-wrap items-center gap-[10px]">
+        <div className="flex flex-wrap items-center gap-showcase-chip-gap">
           {p.chips.map((c) => (
             <button
               key={c}
               type="button"
-              className={`cursor-pointer rounded-full border border-gray-200 bg-white px-[15px] py-[7px] text-[13px] text-gray-700 transition-[background-color,border-color,color] duration-200${p.topic === c ? " border-[#f0d9a6] bg-[#f0d9a6] font-semibold text-[#111]" : " hover:border-[#e3c583] hover:bg-[#fffdf6]"}`}
+              className={`cursor-pointer rounded-full border border-gray-200 bg-white px-gallery-chip-x py-showcase-chip-y text-showcase-chip text-gray-700 transition-gallery-chip duration-200${p.topic === c ? " border-showcase-gold-active bg-showcase-gold-active font-semibold text-showcase-ink" : " hover:border-showcase-gold-border hover:bg-gallery-gold-tint"}`}
               aria-pressed={p.topic === c}
               onClick={() => p.setTopic(p.topic === c ? null : c)}
             >
@@ -956,7 +958,7 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
             <button
               type="button"
               onClick={p.onClearFilters}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-showcase-gold-border bg-showcase-gold-soft px-[14px] py-[7px] text-[13px] font-medium text-showcase-ink transition-colors hover:bg-showcase-gold-active"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-showcase-gold-border bg-showcase-gold-soft px-showcase-chip-x py-showcase-chip-y text-showcase-chip font-medium text-showcase-ink transition-colors hover:bg-showcase-gold-active"
             >
               <X size={14} aria-hidden="true" />
               <span>Clear filters</span>
@@ -965,7 +967,7 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
         </div>
       ) : null}
 
-      <div className="mb-[19px] flex flex-wrap gap-x-5 gap-y-[14px]">
+      <div className="mb-gallery-control-y flex flex-wrap gap-x-5 gap-y-showcase-chip-x">
         <SectorNavDrop
           value={p.sectorLabel}
           options={p.sectorOptions}
@@ -1012,22 +1014,22 @@ const SectorNavDrop: React.FC<{
   }, []);
 
   return (
-    <div className="relative flex min-w-40 flex-[1_1_160px] flex-col gap-1.5" ref={ref} style={{ zIndex: open ? 20 : z }}>
+    <div className="relative flex min-w-40 flex-gallery-drop flex-col gap-1.5" ref={ref} style={{ zIndex: open ? 20 : z }}>
       <span className="text-xs text-gray-500">Categories</span>
       <button
         type="button"
-        className={`inline-flex cursor-pointer items-center justify-between gap-[10px] rounded-[10px] border bg-white px-[14px] py-[10px] text-left text-[13px] text-gray-500 transition-[border-color,background-color,box-shadow] duration-200${open ? " border-[#e3c583] shadow-[0_1px_6px_rgba(227,197,131,0.45)] hover:border-[#e3c583]" : " border-gray-200 hover:border-gray-300"}`}
+        className={`inline-flex cursor-pointer items-center justify-between gap-showcase-chip-gap rounded-gallery-control border bg-white px-showcase-chip-x py-showcase-chip-gap text-left text-showcase-chip text-gray-500 transition-gallery-drop duration-200${open ? " border-showcase-gold-border shadow-gallery-drop-focus hover:border-showcase-gold-border" : " border-gray-200 hover:border-gray-300"}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="font-semibold text-[#111]">{value}</span>
+        <span className="font-semibold text-showcase-ink">{value}</span>
         {open ? <ChevronUp size={15} className="shrink-0 text-gray-500" /> : <ChevronDown size={15} className="shrink-0 text-gray-500" />}
       </button>
 
       {open ? (
         <div
-          className="absolute left-0 top-[calc(100%+6px)] flex max-h-[260px] min-w-full flex-col gap-0.5 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
+          className="absolute left-0 top-gallery-dropdown-top flex max-h-gallery-dropdown min-w-full flex-col gap-0.5 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-gallery-popover"
           role="listbox"
           aria-label="Categories"
         >
@@ -1039,7 +1041,7 @@ const SectorNavDrop: React.FC<{
                 type="button"
                 role="option"
                 aria-selected={selected}
-                className={`flex cursor-pointer items-center justify-between gap-[10px] whitespace-nowrap rounded-lg border-0 bg-transparent px-[10px] py-2 text-left text-[13px] text-gray-700${selected ? " bg-[#f0d9a6] font-semibold text-[#111] hover:bg-[#f0d9a6]" : " hover:bg-gray-100"}`}
+                className={`flex cursor-pointer items-center justify-between gap-showcase-chip-gap whitespace-nowrap rounded-lg border-0 bg-transparent px-showcase-chip-gap py-2 text-left text-showcase-chip text-gray-700${selected ? " bg-showcase-gold-active font-semibold text-showcase-ink hover:bg-showcase-gold-active" : " hover:bg-gray-100"}`}
                 onClick={() => {
                   setOpen(false);
                   navigate(`/gallery/${o.slug}`);
@@ -1082,21 +1084,21 @@ const Drop: React.FC<{
   const hasValue = value !== "All";
 
   return (
-    <div className="relative flex min-w-40 flex-[1_1_160px] flex-col gap-1.5" ref={ref} style={{ zIndex: open ? 20 : z }}>
+    <div className="relative flex min-w-40 flex-gallery-drop flex-col gap-1.5" ref={ref} style={{ zIndex: open ? 20 : z }}>
       <span className="text-xs text-gray-500">{label}</span>
       <button
         type="button"
-        className={`inline-flex cursor-pointer items-center justify-between gap-[10px] rounded-[10px] border px-[14px] py-[10px] text-left text-[13px] transition-[border-color,background-color,box-shadow] duration-200${hasValue ? " border-[#e3c583] bg-[#fdf6e4] text-[#111] hover:border-[#e3c583]" : open ? " border-[#e3c583] bg-white text-gray-500 shadow-[0_1px_6px_rgba(227,197,131,0.45)] hover:border-[#e3c583]" : " border-gray-200 bg-white text-gray-500 hover:border-gray-300"}${open && hasValue ? " shadow-[0_1px_6px_rgba(227,197,131,0.45)]" : ""}`}
+        className={`inline-flex cursor-pointer items-center justify-between gap-showcase-chip-gap rounded-gallery-control border px-showcase-chip-x py-showcase-chip-gap text-left text-showcase-chip transition-gallery-drop duration-200${hasValue ? " border-showcase-gold-border bg-showcase-gold-soft text-showcase-ink hover:border-showcase-gold-border" : open ? " border-showcase-gold-border bg-white text-gray-500 shadow-gallery-drop-focus hover:border-showcase-gold-border" : " border-gray-200 bg-white text-gray-500 hover:border-gray-300"}${open && hasValue ? " shadow-gallery-drop-focus" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className={hasValue ? "font-semibold text-[#111]" : ""}>{value}</span>
+        <span className={hasValue ? "font-semibold text-showcase-ink" : ""}>{value}</span>
         {open ? <ChevronUp size={15} className="shrink-0 text-gray-500" /> : <ChevronDown size={15} className="shrink-0 text-gray-500" />}
       </button>
 
       {open ? (
-        <div className="absolute left-0 top-[calc(100%+6px)] flex max-h-[260px] min-w-full flex-col gap-0.5 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.12)]" role="listbox" aria-label={label}>
+        <div className="absolute left-0 top-gallery-dropdown-top flex max-h-gallery-dropdown min-w-full flex-col gap-0.5 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-gallery-popover" role="listbox" aria-label={label}>
           {options.map((o) => {
             const selected = o === value;
             return (
@@ -1105,7 +1107,7 @@ const Drop: React.FC<{
                 type="button"
                 role="option"
                 aria-selected={selected}
-                className={`flex cursor-pointer items-center justify-between gap-[10px] whitespace-nowrap rounded-lg border-0 bg-transparent px-[10px] py-2 text-left text-[13px] text-gray-700${selected ? " bg-[#f0d9a6] font-semibold text-[#111] hover:bg-[#f0d9a6]" : " hover:bg-gray-100"}`}
+                className={`flex cursor-pointer items-center justify-between gap-showcase-chip-gap whitespace-nowrap rounded-lg border-0 bg-transparent px-showcase-chip-gap py-2 text-left text-showcase-chip text-gray-700${selected ? " bg-showcase-gold-active font-semibold text-showcase-ink hover:bg-showcase-gold-active" : " hover:bg-gray-100"}`}
                 onClick={() => {
                   onChange(o);
                   setOpen(false);
@@ -1127,9 +1129,9 @@ const Drop: React.FC<{
 /* ------------------------------------------------------------------ */
 
 const BackCta: React.FC = () => (
-  <div className="mt-14 flex flex-wrap items-center justify-between gap-5 pt-[10px] pb-1 md:mt-[88px]">
-    <h2 className="font-[Georgia,Times_New_Roman,serif] text-[22px] font-bold text-[#0a0a0a] md:text-[30px]">Back to the sectors</h2>
-    <Link to="/gallery" className="rounded-lg bg-[#f0d9a6] px-[18px] py-[11px] text-[13px] text-[#111] no-underline transition-colors duration-200 hover:bg-[#e3c583]">
+  <div className="mt-14 flex flex-wrap items-center justify-between gap-5 pt-showcase-chip-gap pb-1 md:mt-gallery-back-mt">
+    <h2 className="text-showcase-caption font-bold text-gallery-ink-deep md:text-showcase-title">Back to the sectors</h2>
+    <Link to="/gallery" className="rounded-lg bg-showcase-gold-active px-gallery-tab-x py-gallery-control-y text-showcase-chip text-showcase-ink no-underline transition-colors duration-200 hover:bg-showcase-gold-border">
       Back to sectors
     </Link>
   </div>
@@ -1210,7 +1212,7 @@ const Lightbox: React.FC<{
 
   return (
     <motion.div
-      className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-[#0a0a0b]"
+      className="fixed inset-0 z-gallery-lightbox flex flex-col overflow-hidden bg-gallery-lightbox-bg"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -1220,13 +1222,13 @@ const Lightbox: React.FC<{
       aria-label={item.title}
     >
       {/* top bar */}
-      <div className="flex items-center gap-3 px-4 pb-1 pt-[14px] text-white md:px-[22px] md:pb-1.5 md:pt-[18px]">
-        <span className="shrink-0 rounded-full bg-[rgba(255,255,255,0.14)] px-3 py-[5px] text-[11px] tracking-[0.02em] text-gray-100">{isVideoItem ? "Video" : "Photo"}</span>
-        <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-medium">{item.title}</span>
-        <span className="ml-auto hidden text-[13px] text-gray-200 sm:inline">
+      <div className="flex items-center gap-3 px-4 pb-1 pt-showcase-chip-x text-white md:px-gallery-5.5 md:pb-1.5 md:pt-gallery-tab-x">
+        <span className="shrink-0 rounded-full bg-gallery-glass-14 px-3 py-gallery-badge-y text-gallery-2xs tracking-gallery-badge text-gray-100">{isVideoItem ? "Video" : "Photo"}</span>
+        <span className="overflow-hidden text-ellipsis whitespace-nowrap text-gallery-md font-medium">{item.title}</span>
+        <span className="ml-auto hidden text-showcase-chip text-gray-200 sm:inline">
           {index + 1} / {total}
         </span>
-        <button type="button" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.06)] text-white transition-colors duration-200 hover:bg-[rgba(255,255,255,0.16)]" onClick={onClose} aria-label="Close">
+        <button type="button" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gallery-glass-16 bg-gallery-glass-6 text-white transition-colors duration-200 hover:bg-gallery-glass-16" onClick={onClose} aria-label="Close">
           <X size={18} />
         </button>
       </div>
@@ -1240,7 +1242,7 @@ const Lightbox: React.FC<{
             subtitles={item.subtitles_url}
           />
         ) : embedUrl ? (
-          <div className="relative h-auto max-h-full w-full max-w-[1100px] aspect-video overflow-hidden rounded-[14px] bg-[#111]">
+          <div className="relative h-auto max-h-full w-full max-w-gallery-lightbox aspect-video overflow-hidden rounded-gallery-card bg-showcase-ink">
             <iframe
               className="h-full w-full border-0"
               src={embedUrl}
@@ -1251,7 +1253,7 @@ const Lightbox: React.FC<{
           </div>
         ) : isVideoItem ? (
           <div className="relative flex h-full w-full items-center justify-center">
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[rgba(17,17,17,0.85)] px-4 py-2 text-[13px] text-gray-200">
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gallery-status-bg px-4 py-2 text-showcase-chip text-gray-200">
               Video unavailable
             </div>
           </div>
@@ -1261,6 +1263,7 @@ const Lightbox: React.FC<{
               className="block h-full w-full object-contain"
               src={item.image_url ?? item.thumbnail_url ?? ""}
               alt={item.alt_text ?? item.title}
+              loading="lazy"
               onError={(e) => {
                 const img = e.currentTarget;
                 if (!img.dataset.fallback && item.thumbnail_url && item.thumbnail_url !== img.src) {
@@ -1273,23 +1276,23 @@ const Lightbox: React.FC<{
         )}
 
         {/* prev / next */}
-        <button type="button" className="absolute bottom-[14px] left-4 z-10 flex h-[42px] w-[42px] -translate-y-0 cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.08)] text-gray-100 transition-colors duration-200 hover:bg-[rgba(255,255,255,0.2)] md:bottom-auto md:left-[46px] md:top-1/2 md:-translate-y-1/2" onClick={onPrev} aria-label="Previous">
-          <ChevronDown size={20} style={{ transform: "rotate(90deg)" }} />
+        <button type="button" className="absolute bottom-showcase-chip-x left-4 z-10 flex h-gallery-10.5 w-gallery-10.5 -translate-y-0 cursor-pointer items-center justify-center rounded-full border border-gallery-glass-14 bg-gallery-glass-8 text-gray-100 transition-colors duration-200 hover:bg-gallery-glass-20 md:bottom-auto md:left-gallery-nav-offset md:top-1/2 md:-translate-y-1/2" onClick={onPrev} aria-label="Previous">
+          <ChevronDown size={20} className="rotate-90" />
         </button>
-        <button type="button" className="absolute bottom-[14px] right-4 z-10 flex h-[42px] w-[42px] -translate-y-0 cursor-pointer items-center justify-center rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.08)] text-gray-100 transition-colors duration-200 hover:bg-[rgba(255,255,255,0.2)] md:bottom-auto md:right-[46px] md:top-1/2 md:-translate-y-1/2" onClick={onNext} aria-label="Next">
-          <ChevronDown size={20} style={{ transform: "rotate(-90deg)" }} />
+        <button type="button" className="absolute bottom-showcase-chip-x right-4 z-10 flex h-gallery-10.5 w-gallery-10.5 -translate-y-0 cursor-pointer items-center justify-center rounded-full border border-gallery-glass-14 bg-gallery-glass-8 text-gray-100 transition-colors duration-200 hover:bg-gallery-glass-20 md:bottom-auto md:right-gallery-nav-offset md:top-1/2 md:-translate-y-1/2" onClick={onNext} aria-label="Next">
+          <ChevronDown size={20} className="-rotate-90" />
         </button>
 
         {/* mobile counter */}
-        <span className="absolute bottom-[26px] left-1/2 -translate-x-1/2 text-[13px] text-gray-200 md:hidden">
+        <span className="absolute bottom-gallery-6.5 left-1/2 -translate-x-1/2 text-showcase-chip text-gray-200 md:hidden">
           {index + 1} / {total}
         </span>
       </div>
 
       {/* meta */}
-      <div className="px-[22px] pb-[76px] pt-3 text-white md:pb-[26px]">
-        <p className="text-base leading-[1.3]">{item.title}</p>
-        <p className="mt-1 text-[13px] text-gray-400">
+      <div className="px-gallery-5.5 pb-gallery-lightbox-pb pt-3 text-white md:pb-gallery-6.5">
+        <p className="text-base leading-gallery-caption">{item.title}</p>
+        <p className="mt-1 text-showcase-chip text-gray-400">
           {sectorLabel} · {isVideoItem ? "Video" : "Photo"}
           <span className="sm:hidden"> · {index + 1} of {total}</span>
         </p>
@@ -1359,9 +1362,9 @@ const VideoPlayer: React.FC<{
   if (broken) {
     // graceful fallback: the thumbnail with a small note
     return (
-      <div className="relative h-auto max-h-full w-full max-w-[1100px] aspect-video overflow-hidden rounded-[14px] bg-[#111]">
-        {poster ? <img className="block h-full w-full object-contain" src={poster} alt="" /> : null}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[rgba(17,17,17,0.85)] px-4 py-2 text-[13px] text-gray-200">Video unavailable</div>
+      <div className="relative h-auto max-h-full w-full max-w-gallery-lightbox aspect-video overflow-hidden rounded-gallery-card bg-showcase-ink">
+        {poster ? <img className="block h-full w-full object-contain" src={poster} alt="" loading="lazy" /> : null}
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gallery-status-bg px-4 py-2 text-showcase-chip text-gray-200">Video unavailable</div>
       </div>
     );
   }
@@ -1369,7 +1372,7 @@ const VideoPlayer: React.FC<{
   const total = ref.current?.duration || 0;
 
   return (
-    <div className="relative h-auto max-h-full w-full max-w-[1100px] aspect-video overflow-hidden rounded-[14px] bg-[#111]" ref={wrapRef}>
+    <div className="relative h-auto max-h-full w-full max-w-gallery-lightbox aspect-video overflow-hidden rounded-gallery-card bg-showcase-ink" ref={wrapRef}>
       {/* biome-ignore lint/a11y/useMediaCaption: The current gallery schema only supplies optional subtitle URLs, not caption tracks. */}
       <video
         className="block h-full w-full cursor-pointer object-contain"
@@ -1393,17 +1396,17 @@ const VideoPlayer: React.FC<{
         >
           <Play
             size={48}
-            className="ml-1 fill-white text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]"
+            className="ml-1 fill-white text-white drop-shadow-gallery-play"
           />
         </button>
       ) : null}
 
-      <div className="absolute inset-x-0 bottom-0 flex items-center gap-[14px] bg-[linear-gradient(to_top,rgba(0,0,0,0.6),rgba(0,0,0,0))] px-4 py-[10px] text-white">
+      <div className="absolute inset-x-0 bottom-0 flex items-center gap-showcase-chip-x bg-gallery-controls px-4 py-showcase-chip-gap text-white">
         <button type="button" className="flex cursor-pointer border-0 bg-transparent p-1 text-white" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
           {playing ? <Pause size={18} /> : <Play size={18} />}
         </button>
         <div
-          className="relative h-1 flex-1 cursor-pointer rounded-full bg-[rgba(255,255,255,0.28)]"
+          className="relative h-1 flex-1 cursor-pointer rounded-full bg-gallery-glass-28"
           onClick={seek}
           onKeyDown={(event) => {
             const video = ref.current;
@@ -1424,7 +1427,7 @@ const VideoPlayer: React.FC<{
           aria-valuetext={`${timeFormat(current)} of ${timeFormat(total)}`}
         >
           {total > 0 ? (
-            <span className="absolute inset-y-0 left-0 rounded-full bg-[#f0d9a6]" style={{ width: `${(current / total) * 100}%` }} />
+            <span className="absolute inset-y-0 left-0 rounded-full bg-showcase-gold-active" style={{ width: `${(current / total) * 100}%` }} />
           ) : null}
         </div>
         <span className="whitespace-nowrap text-xs text-gray-100">
