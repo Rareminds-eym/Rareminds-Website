@@ -309,6 +309,10 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
     setTab(paramMedia === "photo" || paramMedia === "video" ? paramMedia : "all");
     setLightbox(null);
     setShowcaseModalCard(null);
+    // Clear old sector data before loading new sector
+    setInfo(null);
+    setItems([]);
+    setLoading(true);
   }, [sector]);
 
   const availableItems = useMemo(

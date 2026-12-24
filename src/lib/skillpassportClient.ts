@@ -144,10 +144,26 @@ export async function fetchApprovedLearnerShowcase(
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
       
+      // If caller provided a signal, listen for its abort and forward to our controller
+      let callerAborted = false;
+      let callerListener: (() => void) | null = null;
+      if (signal) {
+        callerListener = () => {
+          callerAborted = true;
+          controller.abort();
+        };
+        signal.addEventListener('abort', callerListener);
+      }
+      
       try {
+        // Use AbortSignal.any to combine both timeouts and caller abort
+        const combinedSignal = signal 
+          ? AbortSignal.any([signal, controller.signal])
+          : controller.signal;
+        
         const response = await fetch(`${spApiUrl}/api/public-gallery?limit=${limit}`, {
           cache: 'no-store',
-          signal: signal || controller.signal,
+          signal: combinedSignal,
         });
         
         if (!response.ok) {
@@ -165,9 +181,18 @@ export async function fetchApprovedLearnerShowcase(
         }
       } finally {
         clearTimeout(timeoutId);
+        if (callerListener && signal) {
+          signal.removeEventListener('abort', callerListener);
+        }
       }
     } catch (err) {
       const isAborted = err instanceof Error && (err.name === 'AbortError' || err.message.includes('abort'));
+      
+      // If caller aborted, return empty array immediately without fallback
+      if (signal?.aborted) {
+        return [];
+      }
+      
       if (!isAborted) {
         console.warn('[LearnerShowcase] Public API fetch failed, trying Supabase fallback:', err);
       }
