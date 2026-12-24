@@ -2,14 +2,27 @@ import { supabase } from '../lib/supabaseClient';
 import type { CompanySettings } from '../types/companySettings';
 import { normalizeCompanySettings } from '../constants/companySettings';
 
-const COMPANY_SETTINGS_SELECT = 'office_address, city, state, pincode, logo_url, registered_address';
+const BASE_COMPANY_SETTINGS_SELECT = 'office_address, city, state, pincode, logo_url';
+const COMPANY_SETTINGS_SELECT = `${BASE_COMPANY_SETTINGS_SELECT}, registered_address`;
+const UNDEFINED_COLUMN = '42703';
+
+function fetchCompanySettings(columns: string) {
+  return supabase
+    .from('company_settings')
+    .select(columns)
+    .limit(1)
+    .maybeSingle<Record<string, unknown>>();
+}
 
 export async function getCompanySettings(): Promise<CompanySettings> {
-  const { data, error } = await supabase
-    .from('company_settings')
-    .select(COMPANY_SETTINGS_SELECT)
-    .limit(1)
-    .maybeSingle();
+  let { data, error } = await fetchCompanySettings(COMPANY_SETTINGS_SELECT);
+
+  // If the registered_address migration has not run yet, keep the saved address and logo;
+  // normalizeCompanySettings then uses the default registered address.
+  if (error?.code === UNDEFINED_COLUMN) {
+    console.warn('company_settings.registered_address is missing; loading settings without it.');
+    ({ data, error } = await fetchCompanySettings(BASE_COMPANY_SETTINGS_SELECT));
+  }
 
   if (error) {
     console.error('Error fetching company settings:', error);
