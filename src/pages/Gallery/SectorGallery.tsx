@@ -158,9 +158,13 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
     const showcaseController = new AbortController();
 
     async function load() {
-      // Only show skeleton on initial load (loading === true from useState) or sector change
+      // Only refetch if this is the initial load or sector changed
       const isInitialLoad = !info;
-      if (isInitialLoad) setLoading(true);
+      if (!isInitialLoad) {
+        // On realtime/focus ticks after initial load, skip refetch entirely
+        return;
+      }
+      setLoading(true);
       setError(null);
 
       try {

@@ -144,46 +144,42 @@ export async function fetchApprovedLearnerShowcase(
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
       
-      // If caller provided a signal, listen for its abort and forward to our controller
-      let callerAborted = false;
-      let callerListener: (() => void) | null = null;
-      if (signal) {
-        callerListener = () => {
-          callerAborted = true;
-          controller.abort();
-        };
-        signal.addEventListener('abort', callerListener);
-      }
-      
       try {
-        // Use AbortSignal.any to combine both timeouts and caller abort
-        const combinedSignal = signal 
-          ? AbortSignal.any([signal, controller.signal])
-          : controller.signal;
+        // Combine caller signal and timeout controller manually (browser-compatible)
+        const signals = [controller.signal];
+        if (signal) signals.push(signal);
         
-        const response = await fetch(`${spApiUrl}/api/public-gallery?limit=${limit}`, {
-          cache: 'no-store',
-          signal: combinedSignal,
-        });
+        // Set up listeners so either abort triggers the combined controller
+        const combinedController = new AbortController();
+        const onAbort = () => combinedController.abort();
         
-        if (!response.ok) {
-          console.warn(
-            `[LearnerShowcase] Public API returned ${response.status}: ${response.statusText}, trying Supabase fallback`,
-          );
-        } else {
-          const json = (await response.json()) as {
-            success?: boolean;
-            items?: RawGalleryPublicationRow[];
-          };
-          if (json?.success && Array.isArray(json.items)) {
-            rows = json.items;
+        signals.forEach(sig => sig.addEventListener('abort', onAbort));
+        
+        try {
+          const response = await fetch(`${spApiUrl}/api/public-gallery?limit=${limit}`, {
+            cache: 'no-store',
+            signal: combinedController.signal,
+          });
+          
+          if (!response.ok) {
+            console.warn(
+              `[LearnerShowcase] Public API returned ${response.status}: ${response.statusText}, trying Supabase fallback`,
+            );
+          } else {
+            const json = (await response.json()) as {
+              success?: boolean;
+              items?: RawGalleryPublicationRow[];
+            };
+            if (json?.success && Array.isArray(json.items)) {
+              rows = json.items;
+            }
           }
+        } finally {
+          // Clean up listeners
+          signals.forEach(sig => sig.removeEventListener('abort', onAbort));
         }
       } finally {
         clearTimeout(timeoutId);
-        if (callerListener && signal) {
-          signal.removeEventListener('abort', callerListener);
-        }
       }
     } catch (err) {
       const isAborted = err instanceof Error && (err.name === 'AbortError' || err.message.includes('abort'));
