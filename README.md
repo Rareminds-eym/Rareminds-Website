@@ -44,13 +44,13 @@ Invalid address data and invalid logo URLs fall back independently. Settings ref
 on page load, every minute while visible, and when stale settings are revisited,
 the window regains focus, or the connection returns.
 
-The default company settings belong to `supabase/seed/z_seed_company_settings.sql`,
+The default company settings belong to `supabase/seed/20261224160000_seed_company_settings.sql`,
 included by the existing `[db.seed].sql_paths` configuration. Seeds run after
 migrations during local database initialization/reset. This seed inserts only when
 the table is empty and preserves existing dashboard edits.
 
 For an existing hosted environment, execute only this seed against the verified
-target project (for example, `supabase db query --linked --file supabase/seed/z_seed_company_settings.sql`
+target project (for example, `supabase db query --linked --file supabase/seed/20261224160000_seed_company_settings.sql`
 with the installed CLI). Do not reset a
 hosted database or replay all sample seeds to restore this one settings row.
 
