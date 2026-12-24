@@ -9,7 +9,8 @@ import {
   fetchApprovedLearnerShowcase,
   type LearnerShowcaseCard,
 } from "@/lib/skillpassportClient";
-import { ShowcaseDetailModal } from "@/components/Gallery/LearnerShowcase";
+import { SHOWCASE_FETCH_LIMIT } from "@/constants/learnerShowcase";
+import { ShowcaseDetailModal } from "@/components/Gallery/ShowcaseDetailModal";
 import "./galleryPage.css";
 
 /**
@@ -203,7 +204,10 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
         let showcaseCards: LearnerShowcaseCard[] = [];
         if (sector === "school-students") {
           try {
-            showcaseCards = await fetchApprovedLearnerShowcase(40, showcaseController.signal);
+            showcaseCards = await fetchApprovedLearnerShowcase(
+              SHOWCASE_FETCH_LIMIT,
+              showcaseController.signal,
+            );
           } catch (err) {
             console.warn("Could not load learner showcase cards:", err);
             // Silently fail; showcase is optional
@@ -952,7 +956,7 @@ const FilterBar: React.FC<FilterBarProps> = (p) => {
             <button
               type="button"
               onClick={p.onClearFilters}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e3c583] bg-[#fdf6e4] px-[14px] py-[7px] text-[13px] font-medium text-[#111] transition-colors hover:bg-[#f0d9a6]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-showcase-gold-border bg-showcase-gold-soft px-[14px] py-[7px] text-[13px] font-medium text-showcase-ink transition-colors hover:bg-showcase-gold-active"
             >
               <X size={14} aria-hidden="true" />
               <span>Clear filters</span>

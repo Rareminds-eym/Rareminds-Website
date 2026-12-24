@@ -16,6 +16,9 @@ export default {
         sans: ['Poppins', 'sans-serif'],
       },
       spacing: {
+        'showcase-dot-gap': '7px',
+        'showcase-word-sm-top': '44%',
+        'showcase-word-lg-top': '54%',
         'gallery-thumb': '4.5rem',    // 72px - MediaGallery mobile thumbnail height
         // NaanStrategicAlignment component dimensions
         'icon-lg': '38px',            // Desktop icon circle width/height
@@ -75,6 +78,11 @@ export default {
         'conclusion-content-min': '300px',   // Minimum width for conclusion content card to prevent cramping
       },
       fontSize: {
+        // LearnerShowcase responsive typography tokens
+        'showcase-title': '30px',
+        'showcase-caption': '22px',
+        'showcase-word-sm': 'clamp(75px, 16vw, 200px)',
+        'showcase-word-lg': 'clamp(97px, 19vw, 280px)',
         // NaanCourseEnrollment responsive font sizes
         'course-title': 'clamp(13px, 3.5vw, 18px)',     // Course card title
         'course-count': 'clamp(13px, 3.5vw, 18px)',     // Total count
@@ -85,6 +93,7 @@ export default {
         'tight-plus': '1.35', // Card titles
       },
       letterSpacing: {
+        'showcase-word': '-0.04em',
         'course-tight': '-1.9px',    // Mobile word spacing for course descriptions
         'conclusion-tight': '-1.8px', // NaanConclusion mobile word spacing
       },
@@ -99,6 +108,7 @@ export default {
         '3d': 'preserve-3d',          // Existing 3D transform origin (DO NOT REMOVE)
       },
       boxShadow: {
+        'showcase-card': '0 40px 80px -30px rgba(15,23,42,0.55)',
         'conclusion-card': '8px 8px 20px rgba(0,0,0,0.12)', // NaanConclusion card shadow
       },
       dropShadow: {
@@ -128,9 +138,21 @@ export default {
         'banner': '1666/720', // Hero banner aspect ratio for desktop layout
       },
       zIndex: {
+        'showcase-fx': '200',
         'timeline-line': '1',    // Timeline horizontal/vertical lines - behind dots and icons
         'timeline-dot': '2',     // Timeline dots - above lines, below endpoint dots  
         'timeline-endpoint': '5', // Timeline endpoint dots - above all timeline elements
+      },
+      height: {
+        'showcase-stage-sm': 'clamp(200px, 58vw, 260px)',
+        'showcase-stage-md': 'clamp(300px, 50vw, 460px)',
+        'showcase-stage-lg': 'clamp(320px, 64vh, 680px)',
+      },
+      maxWidth: {
+        'showcase-container': '1440px',
+      },
+      maxHeight: {
+        'showcase-modal': '90vh',
       },
       colors: {
         primary: {
@@ -192,6 +214,17 @@ export default {
           'purple-light': "#7D64FF",
           yellow: "#F4B128",
           grey: "#5A6A7E",
+        },
+        showcase: {
+          ink: '#111',
+          'ink-warm': '#1d1a16',
+          muted: '#6b6459',
+          border: '#d9d1c3',
+          cream: 'rgba(255,252,247,0.85)',
+          'cream-soft': 'rgba(255,252,247,0.8)',
+          'gold-border': '#e3c583',
+          'gold-soft': '#fdf6e4',
+          'gold-active': '#f0d9a6',
         },
       },
       borderRadius: {
@@ -368,6 +401,13 @@ export default {
         '.course-scrollbar': {
           'scrollbar-width': 'thin',
           'scrollbar-color': '#BFDBFE transparent',
+        },
+        '.perspective-showcase': {
+          perspective: '1600px',
+        },
+        '.mask-showcase-stage': {
+          '-webkit-mask-image': 'linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent)',
+          'mask-image': 'linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent)',
         },
       });
     },
