@@ -1,37 +1,17 @@
 /// <reference types="vite/client" />
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const spUrl = (import.meta.env.VITE_SKILLPASSPORT_SUPABASE_URL as string | undefined)?.trim();
-const spAnonKey = (
-  import.meta.env.VITE_SKILLPASSPORT_SUPABASE_ANON_KEY as string | undefined
-)?.trim();
-const spApiUrl = (import.meta.env.VITE_SKILLPASSPORT_API_URL as string | undefined)
+const rawSpApiUrl = (import.meta.env.VITE_SKILLPASSPORT_API_URL as string | undefined)
   ?.trim()
   .replace(/\/+$/, '');
 
-function createSkillPassportClient(): SupabaseClient | null {
-  if (!spUrl || !spAnonKey) {
-    return null;
-  }
-  if (!spUrl.startsWith('https://') && !spUrl.startsWith('http://')) {
-    console.warn(`VITE_SKILLPASSPORT_SUPABASE_URL looks malformed: "${spUrl}"`);
-    return null;
-  }
+const spApiUrl =
+  rawSpApiUrl && (rawSpApiUrl.startsWith('https://') || rawSpApiUrl.startsWith('http://'))
+    ? rawSpApiUrl
+    : '';
 
-  return createClient(spUrl, spAnonKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
+if (rawSpApiUrl && !spApiUrl) {
+  console.warn(`VITE_SKILLPASSPORT_API_URL looks malformed: "${rawSpApiUrl}"`);
 }
-
-/**
- * Separate read-only Supabase client pointing at the SkillPassport database
- * for the public Learner Showcase. Null when env vars are missing so the rest
- * of /gallery remains unaffected.
- */
-export const skillpassportClient = createSkillPassportClient();
 
 export interface LearnerShowcaseCard {
   cardId: string;
@@ -137,109 +117,63 @@ export async function fetchApprovedLearnerShowcase(
   limit = 40,
   signal?: AbortSignal,
 ): Promise<LearnerShowcaseCard[]> {
-  let rows: RawGalleryPublicationRow[] | null = null;
-
-  if (spApiUrl) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
-      
-      try {
-        // Combine caller signal and timeout controller manually (browser-compatible)
-        const signals = [controller.signal];
-        if (signal) signals.push(signal);
-        
-        // Set up listeners so either abort triggers the combined controller
-        const combinedController = new AbortController();
-        const onAbort = () => combinedController.abort();
-        
-        signals.forEach(sig => sig.addEventListener('abort', onAbort));
-        
-        try {
-          const response = await fetch(`${spApiUrl}/api/public-gallery?limit=${limit}`, {
-            cache: 'no-store',
-            signal: combinedController.signal,
-          });
-          
-          if (!response.ok) {
-            console.warn(
-              `[LearnerShowcase] Public API returned ${response.status}: ${response.statusText}, trying Supabase fallback`,
-            );
-          } else {
-            const json = (await response.json()) as {
-              success?: boolean;
-              items?: RawGalleryPublicationRow[];
-            };
-            if (json?.success && Array.isArray(json.items)) {
-              rows = json.items;
-            }
-          }
-        } finally {
-          // Clean up listeners
-          signals.forEach(sig => sig.removeEventListener('abort', onAbort));
-        }
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    } catch (err) {
-      const isAborted = err instanceof Error && (err.name === 'AbortError' || err.message.includes('abort'));
-      
-      // If caller aborted, return empty array immediately without fallback
-      if (signal?.aborted) {
-        return [];
-      }
-      
-      if (!isAborted) {
-        console.warn('[LearnerShowcase] Public API fetch failed, trying Supabase fallback:', err);
-      }
-    }
+  if (!spApiUrl) {
+    return [];
   }
 
-  if (rows === null && skillpassportClient) {
-    const { data, error } = await skillpassportClient
-      .from('gallery_publications')
-      .select(
-        `
-      id,
-      content_type,
-      gallery_cover_image,
-      gallery_images,
-      gallery_description,
-      gallery_video_url,
-      gallery_approved_at,
-      projects (
-        id,
-        title,
-        description,
-        tech_stack,
-        demo_link,
-        github_link,
-        enabled
-      ),
-      certificates (
-        id,
-        title,
-        issuer,
-        category,
-        level,
-        document_url,
-        link,
-        description,
-        issued_on,
-        enabled
-      )
-    `,
-      )
-      .eq('gallery_status', 'approved')
-      .eq('enable_gallery', true)
-      .order('gallery_approved_at', { ascending: false, nullsFirst: false })
-      .limit(limit);
+  let rows: RawGalleryPublicationRow[] = [];
 
-    if (error) {
-      console.warn('[LearnerShowcase] Failed to fetch gallery publications:', error.message);
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const signals = [controller.signal];
+      if (signal) signals.push(signal);
+
+      const combinedController = new AbortController();
+      const onAbort = () => combinedController.abort();
+
+      signals.forEach((sig) => sig.addEventListener('abort', onAbort));
+
+      try {
+        const response = await fetch(`${spApiUrl}/api/public-gallery?limit=${limit}`, {
+          cache: 'no-store',
+          signal: combinedController.signal,
+        });
+
+        if (!response.ok) {
+          console.warn(
+            `[LearnerShowcase] Public API returned ${response.status}: ${response.statusText}`,
+          );
+          return [];
+        }
+
+        const json = (await response.json()) as {
+          success?: boolean;
+          items?: RawGalleryPublicationRow[];
+        };
+        if (json?.success && Array.isArray(json.items)) {
+          rows = json.items;
+        }
+      } finally {
+        signals.forEach((sig) => sig.removeEventListener('abort', onAbort));
+      }
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  } catch (err) {
+    const isAborted =
+      err instanceof Error && (err.name === 'AbortError' || err.message.includes('abort'));
+
+    if (signal?.aborted) {
       return [];
     }
-    rows = (data ?? []) as unknown as RawGalleryPublicationRow[];
+
+    if (!isAborted) {
+      console.warn('[LearnerShowcase] Public API fetch failed:', err);
+    }
+    return [];
   }
 
   const cards: LearnerShowcaseCard[] = [];

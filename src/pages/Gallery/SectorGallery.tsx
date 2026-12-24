@@ -292,15 +292,13 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
       cancelled = true;
       showcaseController.abort();
     };
-  }, [sector, refreshTick]);
+  }, [sector]);
 
   /* reset pagination whenever filters change */
   // biome-ignore lint/correctness/useExhaustiveDependencies: Filter changes intentionally reset the current page.
   useEffect(() => setPage(1), [tab, query, topic, name, year, location]);
 
-  /* the Categories dropdown navigates between sector galleries, so every
-     filter starts clean on the newly opened sector (respecting ?topic / ?media when passed) */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Changing sectors intentionally resets or applies URL-seeded sector filters.
+  /* Reset filter UI when sector changes (Categories dropdown) */
   useEffect(() => {
     const paramMedia = searchParams.get("media");
     const paramTopic = searchParams.get("topic");
@@ -313,11 +311,7 @@ const SectorGallery: React.FC<Props> = ({ sector }) => {
     setTab(paramMedia === "photo" || paramMedia === "video" ? paramMedia : "all");
     setLightbox(null);
     setShowcaseModalCard(null);
-    // Clear old sector data before loading new sector
-    setInfo(null);
-    setItems([]);
-    setLoading(true);
-  }, [sector]);
+  }, [sector, searchParams]);
 
   const availableItems = useMemo(
     () => items.filter((it) => !failedItemImages[it.id]),
