@@ -1377,7 +1377,6 @@ const ContactPage: React.FC = () => {
   const {
     settings: companySettings,
     isLoading: companySettingsLoading,
-    errorMessage: companySettingsError,
   } = useCompanySettings();
 
   const [formData, setFormData] = useState({
@@ -1664,13 +1663,12 @@ const ContactPage: React.FC = () => {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em]">Current Office</p>
               <p>
-                {companySettingsLoading
-                  ? 'Loading company settings...'
-                  : companySettings
-                    ? companySettings.office_address
-                    : companySettingsError || 'Company settings are unavailable.'}
-                {companySettings && (
+                {/* Settings always resolve (saved values or approved defaults), so only loading needs its own text */}
+                {companySettingsLoading ? (
+                  'Loading company settings...'
+                ) : (
                   <>
+                    {companySettings.office_address}
                     <br />
                     {formatCompanyAddressLine(companySettings)}
                   </>

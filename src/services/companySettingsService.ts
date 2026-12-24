@@ -6,6 +6,9 @@ const BASE_COMPANY_SETTINGS_SELECT = 'office_address, city, state, pincode, logo
 const COMPANY_SETTINGS_SELECT = `${BASE_COMPANY_SETTINGS_SELECT}, registered_address`;
 const UNDEFINED_COLUMN = '42703';
 
+// Remembered for the session so the 60s polling does not repeat the failing query or the warning.
+let registeredAddressColumnMissing = false;
+
 function fetchCompanySettings(columns: string) {
   return supabase
     .from('company_settings')
@@ -15,11 +18,19 @@ function fetchCompanySettings(columns: string) {
 }
 
 export async function getCompanySettings(): Promise<CompanySettings> {
-  let { data, error } = await fetchCompanySettings(COMPANY_SETTINGS_SELECT);
+  let { data, error } = await fetchCompanySettings(
+    registeredAddressColumnMissing ? BASE_COMPANY_SETTINGS_SELECT : COMPANY_SETTINGS_SELECT
+  );
 
   // If the registered_address migration has not run yet, keep the saved address and logo;
   // normalizeCompanySettings then uses the default registered address.
-  if (error?.code === UNDEFINED_COLUMN) {
+  // Any other missing column is still reported as an error below.
+  if (
+    !registeredAddressColumnMissing &&
+    error?.code === UNDEFINED_COLUMN &&
+    /registered_address/.test(error.message ?? '')
+  ) {
+    registeredAddressColumnMissing = true;
     console.warn('company_settings.registered_address is missing; loading settings without it.');
     ({ data, error } = await fetchCompanySettings(BASE_COMPANY_SETTINGS_SELECT));
   }
