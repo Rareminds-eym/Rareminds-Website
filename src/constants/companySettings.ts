@@ -8,6 +8,7 @@ export const DEFAULT_COMPANY_SETTINGS = {
   state: 'Karnataka',
   pincode: '560038',
   logo_url: '/RareMinds-ISO-Logo.webp',
+  registered_address: '2182, 17th A Main, 5th C Cross, HAL 2nd Stage, Indiranagar, Bengaluru 560008',
 } satisfies Readonly<CompanySettings>;
 
 export const COMPANY_SETTINGS_QUERY_KEY = ['company-settings'] as const;
@@ -34,17 +35,20 @@ export function normalizeCompanySettings(data: Record<string, unknown> | null): 
   const state = text(data?.state);
   const pincode = text(data?.pincode);
   const logo_url = text(data?.logo_url);
+  const registered_address = text(data?.registered_address);
   const address = office_address && city && state && /^\d{6}$/.test(pincode)
     ? { office_address, city, state, pincode }
     : DEFAULT_COMPANY_SETTINGS;
 
   // A missing or broken logo must not discard a valid address, or vice versa.
+  // The registered address falls back on its own, so it never hides the current office.
   return {
     office_address: address.office_address,
     city: address.city,
     state: address.state,
     pincode: address.pincode,
     logo_url: validLogoUrl(logo_url) ? logo_url : DEFAULT_COMPANY_SETTINGS.logo_url,
+    registered_address: registered_address || DEFAULT_COMPANY_SETTINGS.registered_address,
   };
 }
 

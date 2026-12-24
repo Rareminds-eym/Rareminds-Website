@@ -1365,9 +1365,7 @@
 
 import type React from "react";
 import bannerBg from "../../assets/contact-banner.webp";
-import leftCardBg from "../../assets/Banner10.png";
-import mobileCardBg from "../../assets/Mobileversion.png";
-import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaClock } from "react-icons/fa";
+import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaBuilding, FaClock } from "react-icons/fa";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -1379,7 +1377,6 @@ const ContactPage: React.FC = () => {
   const {
     settings: companySettings,
     isLoading: companySettingsLoading,
-    errorMessage: companySettingsError,
   } = useCompanySettings();
 
   const [formData, setFormData] = useState({
@@ -1532,9 +1529,11 @@ const ContactPage: React.FC = () => {
         </h1>
       </div>
 
+      {/* Form and contact card share one row so their bottom edges line up */}
+      <div className="contact-row relative z-20 mx-auto -mt-16 flex w-full max-w-[560px] flex-col gap-8 px-4 pb-16 md:-mt-32 lg:-mt-64 lg:max-w-[1000px] lg:flex-row lg:items-end lg:px-6">
       {/* Contact Form */}
       <form  onSubmit={handleSubmit}
-      className="contact-form absolute top-[16%] left-[20%] w-[440px] bg-white rounded-2xl shadow-xl p-4 flex flex-col justify-between z-20">
+      className="contact-form w-full bg-white rounded-2xl shadow-xl p-4 md:p-7 flex flex-col justify-between lg:flex-1">
         <div className="space-y-3">
           <div>
             <label htmlFor="contact-name" className="block text-gray-700 font-medium mb-1">Name</label>
@@ -1620,63 +1619,91 @@ const ContactPage: React.FC = () => {
         </button>
       </form>
 
-      {/* Left Contact Card */}
-      <div className="left-card-wrapper relative right-[15%] -mt-[200px] flex justify-end items-start px-8 pb-16 ml-18">
-        <div className="left-card-inner relative w-[400px] h-[420px] rounded-2xl overflow-hidden">
-          {/* Mobile version image */}
-          <picture>
-            <source srcSet={mobileCardBg} media="(max-width: 768px)" />
-            <img
-              src={leftCardBg}
-              alt="Contact Background"
-              className="absolute inset-0 object-cover rounded-2xl z-0"
-            />
-          </picture>
+      {/* Contact Card: slanted blue shape drawn in SVG so its height can follow the content */}
+      {/* On desktop the card is pinned to the form's bottom edge, so longer content grows it upward */}
+      <div className="contact-card-slot w-full lg:relative lg:flex-1 lg:self-stretch">
+      <div className="contact-card relative w-full text-white drop-shadow-xl lg:absolute lg:inset-x-0 lg:bottom-0">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 468 620"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full"
+        >
+          <defs>
+            <linearGradient id="contactCardFade" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0.4" stopColor="#1D8AD1" />
+              <stop offset="1" stopColor="#1E3F8F" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0 124 Q0 110 14 106 L450 2 Q468 0 468 18 L468 604 Q468 620 452 620 L16 620 Q0 620 0 604 Z"
+            fill="url(#contactCardFade)"
+          />
+        </svg>
 
-          {/* Overlay Content */}
-          <div className="absolute inset-0 flex flex-col justify-end items-start text-white p-8 space-y-4 backdrop-blur-[1px] rounded-2xl z-10">
-            <p className="flex items-start gap-3 pl-3">
-              <FaEnvelope className="mt-3" />
-              <span>
-                marketing@rareminds.in
-                <br />
-                careers@rareminds.in
-              </span>
-            </p>
+        {/* Card details are grouped so they move together */}
+        <address className="relative flex flex-col gap-4 px-6 pb-7 pt-28 text-sm not-italic leading-relaxed md:px-8 md:pt-[100px] md:text-[15px]">
+          <p className="flex items-start gap-3">
+            <FaEnvelope aria-hidden="true" className="mt-1 shrink-0" />
+            <span>
+              marketing@rareminds.in
+              <br />
+              careers@rareminds.in
+            </span>
+          </p>
 
-            <p className="flex items-center gap-3 pl-3">
-              <FaPhone className="mt-1" /> +91 9902326951
-            </p>
+          <p className="flex items-center gap-3">
+            <FaPhone aria-hidden="true" className="shrink-0" /> +91 9902326951
+          </p>
 
-            <p className="flex items-start gap-3 text-left pl-3">
-              <FaMapMarkerAlt className="mt-1" />
-              <span>
-                {companySettingsLoading
-                  ? 'Loading company settings...'
-                  : companySettings
-                    ? companySettings.office_address
-                    : companySettingsError || 'Company settings are unavailable.'}
-                {companySettings && (
+          <hr className="border-white/35" />
+
+          <div className="flex items-start gap-3">
+            <FaMapMarkerAlt aria-hidden="true" className="mt-1 shrink-0" />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em]">Current Office</p>
+              <p>
+                {/* Settings always resolve (saved values or approved defaults), so only loading needs its own text */}
+                {companySettingsLoading ? (
+                  'Loading company settings...'
+                ) : (
                   <>
+                    {companySettings.office_address}
                     <br />
                     {formatCompanyAddressLine(companySettings)}
                   </>
                 )}
-              </span>
-            </p>
-
-            <p className="flex items-start gap-3 text-left pl-3">
-              <FaClock className="mt-1" />
-              <span>
-                Working Hours: 8 hours
-                <br />
-                Mon-Fri (9:00 AM to 5:00 PM)
-                <br />
-                Sat (9:00 AM to 2:00 PM)
-              </span>
-            </p>
+              </p>
+            </div>
           </div>
-        </div>
+
+          <div className="flex items-start gap-3">
+            <FaBuilding aria-hidden="true" className="mt-1 shrink-0" />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em]">Registered Office</p>
+              <p>
+                {companySettingsLoading
+                  ? 'Loading company settings...'
+                  : companySettings.registered_address}
+              </p>
+            </div>
+          </div>
+
+          <hr className="border-white/35" />
+
+          <p className="flex items-start gap-3">
+            <FaClock aria-hidden="true" className="mt-1 shrink-0" />
+            <span>
+              Working Hours: 8 hours
+              <br />
+              Mon-Fri (9:00 AM to 5:00 PM)
+              <br />
+              Sat (9:00 AM to 2:00 PM)
+            </span>
+          </p>
+        </address>
+      </div>
+      </div>
       </div>
 
       {/* Responsive Styling */}
@@ -1703,64 +1730,6 @@ const ContactPage: React.FC = () => {
             line-height: 1.05 !important;
             text-align: center !important;
           }
-
-          .contact-page .contact-form {
-            position: relative !important;
-            top: auto !important;
-            left: auto !important;
-            width: calc(100% - 32px) !important;
-            margin: -60px auto 0 auto !important;
-            padding: 0.75rem !important;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important;
-            z-index: 30 !important;
-            border-radius: 14px !important;
-          }
-            .contact-page .contact-form label {
-           fontsize: 0.9rem !important;
-          }
-
-          .contact-page .left-card-wrapper {
-            position: relative !important;
-            right: auto !important;
-            margin-top: 3rem !important;
-            padding: 0 1rem 1rem 1rem !important;
-            display: flex !important;
-            justify-content: center !important;
-            align-items: center !important;
-          }
-
-          .contact-page .left-card-inner {
-            width: calc(100% - 32px) !important;
-            height: 270px !important;
-            border-radius: 10px !important;
-            overflow: hidden !important;
-          }
-
-          .contact-page .left-card-inner img {
-            width: 100% !important;
-            height: 95% !important;
-            object-fit: cover !important;
-          }
-
-          .contact-page .left-card-inner > .absolute {
-            padding: 0.5rem !important;
-            space-y: 0.5rem !important;
-          }
-
-          .contact-page .left-card-inner p {
-            font-size: 0.8rem !important;
-            line-height: 1.25 !important;
-            gap: 0.5rem !important;
-            padding-left: 0.5rem !important;
-            margin-bottom:0.8rem !important;
-          }
-
-          .contact-page .left-card-inner svg {
-            width: 13px !important;
-            height: 13px !important;
-            min-width: 14px !important;
-            margin-top: 2px !important;
-          }
         }
 
         /* TABLET (769px - 1024px) */
@@ -1778,33 +1747,6 @@ const ContactPage: React.FC = () => {
             font-size: 3rem !important;
             top: 2rem !important;
           }
-
-          /* Stack form and card vertically on tablet */
-          .contact-page .contact-form {
-            position: relative !important;
-            top: auto !important;
-            left: auto !important;
-            width: 80% !important;
-            max-width: 500px !important;
-            margin: -100px auto 2rem auto !important;
-            padding: 1.5rem !important;
-          }
-
-          .contact-page .left-card-wrapper {
-            position: relative !important;
-            right: auto !important;
-            margin-top: -1rem !important;
-            padding: 0 2rem 2rem 2rem !important;
-            display: flex !important;
-            justify-content: center !important;
-            align-items: center !important;
-          }
-
-          .contact-page .left-card-inner {
-            width: 80% !important;
-            max-width: 500px !important;
-            height: 400px !important;
-          }
         }
 
         /* SMALL DESKTOP (1025px - 1279px) */
@@ -1821,20 +1763,6 @@ const ContactPage: React.FC = () => {
           .contact-page .banner-container h1 {
             font-size: 3.5rem !important;
           }
-
-          .contact-page .contact-form {
-            left: 10% !important;
-            width: 420px !important;
-          }
-
-          .contact-page .left-card-wrapper {
-            right: 15% !important;
-            margin-top: -110px !important;
-          }
-
-          .contact-page .left-card-inner {
-            width: 380px !important;
-          }
         }
 
         /* MEDIUM DESKTOP (1280px - 1439px) */
@@ -1846,16 +1774,6 @@ const ContactPage: React.FC = () => {
           .contact-page .banner-container svg {
             height: 240px !important;
             width:100% !important
-          }
-
-          .contact-page .contact-form {
-            left: 19% !important;
-            top: 15% !important
-          }
-
-          .contact-page .left-card-wrapper {
-            right: 0% !important;
-            margin-top: -180px !important;
           }
         }
 

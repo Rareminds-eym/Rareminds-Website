@@ -4,4 +4,5 @@ export interface CompanySettings {
   state: string;
   pincode: string;
   logo_url: string | null;
+  registered_address: string;
 }
