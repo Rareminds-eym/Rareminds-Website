@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AcademyHeader from '@/components/Header/AcademyHeader';
 import SectorBarrel from './SectorBarrel';
 import SectorGallery from './SectorGallery';
+import { LearnerShowcase } from '@/components/Gallery/LearnerShowcase';
 
 type GalleryProps = {
   /** Sector slug (e.g. "school-teachers"). When given directly (path routes),
@@ -60,12 +61,15 @@ const Gallery: React.FC<GalleryProps> = ({ sector: sectorProp }) => {
           {isAcademyPath ? <AcademyHeader /> : null}
           {/* Sector nav bars are fixed at the top, so the content below
               needs the same top offset it gets on their sector pages. */}
-          <div className={isAcademyPath || isFixedNavPath ? "pt-[88px]" : undefined}>
+          <div className={isAcademyPath || isFixedNavPath ? "pt-gallery-nav-top" : undefined}>
             <SectorGallery sector={sector} />
           </div>
         </>
       ) : (
-        <SectorBarrel />
+        <>
+          <SectorBarrel />
+          <LearnerShowcase />
+        </>
       )}
     </div>
   );
