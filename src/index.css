@@ -542,6 +542,10 @@
 }
 
 .ls-aura {
+  --ls-ac-gold:   theme('colors.showcase.aura-gold');
+  --ls-ac-teal:   theme('colors.showcase.aura-teal');
+  --ls-ac-rose:   theme('colors.showcase.aura-rose');
+  --ls-ac-indigo: theme('colors.showcase.aura-indigo');
   background: radial-gradient(60% 55% at 50% 52%, var(--ls-ac), transparent);
   transition: --ls-ac 1.4s ease;
 }

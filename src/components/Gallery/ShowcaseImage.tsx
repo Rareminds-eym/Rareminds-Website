@@ -25,6 +25,13 @@ export const ShowcaseImage: React.FC<ShowcaseImageProps> = ({
 
   useEffect(() => {
     setFailed(false);
+    if (!resolvedSrc) return;
+    // Pre-decode the image as soon as the URL is known, completely off the
+    // animation hot-path. By the time the card slides in, the GPU texture is
+    // already uploaded and the browser has nothing heavy left to do.
+    const img = new Image();
+    img.decode().catch(() => {/* ignore — fallback will show */});
+    img.src = resolvedSrc;
   }, [resolvedSrc]);
 
   const effectiveSrc = !resolvedSrc || failed ? FALLBACK_IMAGE : resolvedSrc;

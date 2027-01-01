@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import type { LearnerShowcaseCard } from '@/lib/skillpassportClient';
@@ -7,12 +7,12 @@ import {
   SHOWCASE_AURA_COLORS,
   SHOWCASE_CYCLE_MS,
   SHOWCASE_HOLD_MS,
+  SHOWCASE_MAX_WAIT_MS,
   SHOWCASE_MOVE_MS,
+  SHOWCASE_PRELOAD_AHEAD,
 } from '@/constants/learnerShowcase';
 import { ShowcaseCardSlide } from './ShowcaseCardSlide';
 
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 // Softer curve for the slide: it starts moving sooner than cubic.
 const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
@@ -32,6 +32,12 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
   auraRef,
 }) => {
   const [active, setActive] = useState(0);
+  // Cards 0..loadCount-1 may download. It only grows, so nothing is downloaded twice.
+  const [loadCount, setLoadCount] = useState(1);
+  const readyRef = useRef(new Set<string>());
+  const handleReady = useCallback((cardId: string) => {
+    readyRef.current.add(cardId);
+  }, []);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -88,6 +94,8 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
     let elapsed = 0;
     let shown = -1;
     let laidOut = false;
+    let waited = 0;
+    let allowed = 1;
 
     const frame = (now: number) => {
       const dt = Math.min(now - last, 100);
@@ -101,7 +109,46 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
       }
       laidOut = true;
 
-      if (!pausedRef.current && !document.hidden) elapsed += dt;
+      // Wait for the picture instead of sliding in a blank card: first for the current card,
+      // then, when the hold is over, for the next one.
+      const ready = readyRef.current;
+      const currentIdx = Math.floor(elapsed / SHOWCASE_CYCLE_MS) % n;
+      const held = elapsed % SHOWCASE_CYCLE_MS;
+      const currentId = cards[currentIdx].cardId;
+      const nextId = cards[(currentIdx + 1) % n].cardId;
+      const holdEnding = held < SHOWCASE_HOLD_MS && held + dt >= SHOWCASE_HOLD_MS;
+      const waitingFor = !ready.has(currentId)
+        ? currentId
+        : holdEnding && !ready.has(nextId)
+          ? nextId
+          : null;
+      if (!pausedRef.current && !document.hidden) {
+        if (waitingFor === null) {
+          elapsed += dt;
+          waited = 0;
+        } else {
+          waited += dt;
+          if (waited >= SHOWCASE_MAX_WAIT_MS) {
+            ready.add(waitingFor);
+            waited = 0;
+          }
+          // While waiting for the very first card, skip all DOM work so the
+          // browser's main thread is free to finish the image decode without
+          // competing with rAF style recalculations — this eliminates the
+          // dropped frames visible on card 0 loop 0.
+          if (elapsed === 0) {
+            raf = requestAnimationFrame(frame);
+            return;
+          }
+        }
+      }
+
+      // Download one card at a time, nearest first, so it gets the whole connection.
+      const loadLimit = Math.min(n, currentIdx + 1 + SHOWCASE_PRELOAD_AHEAD);
+      if (allowed < loadLimit && ready.has(cards[allowed - 1].cardId)) {
+        allowed += 1;
+        setLoadCount((count) => Math.max(count, allowed));
+      }
 
       const { w, h } = sizeRef.current;
       if (!w || !h) {
@@ -118,7 +165,7 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
           ? 1
           : easeInOutSine((r - SHOWCASE_HOLD_MS) / SHOWCASE_MOVE_MS);
       const p = n > 1 ? cycle + fr : 0;
-      const pm = p % n;
+      const frac = p - Math.floor(p);
       // Update title, dots and glow only after the card lands, never mid-slide.
       const idx = Math.floor(p) % n;
 
@@ -149,15 +196,27 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
 
       cardRefs.current.forEach((el, i) => {
         if (!el) return;
-        let d = i - pm;
-        d = ((((d + n / 2) % n) + n) % n) - n / 2;
+        // Only two cards matter: 0 = current (exits left), 1 = next (enters from the right).
+        // The next card is painted at the landing, so it has the whole hold to get ready
+        // and nothing new has to load mid-slide, on the first loop or any later one.
+        const offset = (i - idx + n) % n;
+        if (offset > 1) {
+          if (el.style.visibility !== 'hidden') {
+            el.style.opacity = '0';
+            el.style.visibility = 'hidden';
+            el.style.pointerEvents = 'none';
+          }
+          return;
+        }
+
+        const d = offset - frac;
         const a = Math.abs(d);
         const focus = Math.max(0, 1 - a);
         const side = d < 0 ? -1 : 1;
         const bob = a < 0.5 ? float : 0;
-        // Solid while moving; neighbours stay painted (0.001) so they don't pop in.
-        // Same fade and path on both sides.
-        const fade = a > 1.6 ? 0 : Math.max(0.001, Math.min(1, (1 - a) * (d > 0 ? 8 : 4)));
+        // Same fade for entry and exit, so one is the exact mirror of the other.
+        // 0.001 keeps the waiting card painted while it is still invisible to the eye.
+        const fade = Math.max(0.001, Math.min(1, (1 - a) * 8));
 
         // Fit the card inside cw x ch using the picture's shape, so no empty bands show.
         const ratio = Number(el.dataset.ratio) || cw / ch;
@@ -169,15 +228,6 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
           el.style.height = `${Math.round(boxW / ratio)}px`;
         }
 
-        if (fade === 0) {
-          if (el.style.visibility !== 'hidden') {
-            el.style.opacity = '0';
-            el.style.visibility = 'hidden';
-            el.style.pointerEvents = 'none';
-          }
-          return;
-        }
-
         const shiftX = (side * a * w * 0.48).toFixed(1);
         const shiftY = bob.toFixed(1);
         const shiftZ = (-a * 360).toFixed(1);
@@ -187,7 +237,8 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
 
         el.style.visibility = 'visible';
         el.style.opacity = fade.toFixed(3);
-        el.style.zIndex = String(100 - Math.round(a * 10));
+        // Swap the stacking order once, at the halfway point, the same way on every loop.
+        el.style.zIndex = a < 0.5 ? '2' : '1';
         el.style.pointerEvents = a < 0.3 ? 'auto' : 'none';
         el.style.transform =
           `translate(-50%,-50%) translate3d(${shiftX}px,${shiftY}px,${shiftZ}px) ` +
@@ -236,6 +287,8 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
             ref={setCardRef(i)}
             card={card}
             onSelect={onSelect}
+            load={i < loadCount}
+            onReady={handleReady}
           />
         ))}
       </div>
