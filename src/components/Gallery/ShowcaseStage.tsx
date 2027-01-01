@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -7,23 +8,14 @@ import {
   SHOWCASE_CYCLE_MS,
   SHOWCASE_HOLD_MS,
   SHOWCASE_MOVE_MS,
-  SHOWCASE_SPARK_GOLD_RGB,
-  SHOWCASE_SPARK_WHITE_RGB,
 } from '@/constants/learnerShowcase';
 import { ShowcaseCardSlide } from './ShowcaseCardSlide';
 
-type Particle = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  size: number;
-  rgb: string;
-};
-
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+// Softer curve for the slide: it starts moving sooner than cubic.
+const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
 export interface ShowcaseStageProps {
   cards: LearnerShowcaseCard[];
@@ -38,17 +30,23 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
   paused,
   onSelect,
   auraRef,
-  wordRef,
 }) => {
   const [active, setActive] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const fxRef = useRef<HTMLCanvasElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const pausedRef = useRef(paused);
-  const pointerRef = useRef({ x: 0, y: 0 });
+  const pointerTargetRef = useRef({ x: 0, y: 0 });
+  const pointerCurrentRef = useRef({ x: 0, y: 0 });
+  const sizeRef = useRef({ w: 0, h: 0 });
   const visibleRef = useRef(true);
+  // One stable ref callback per card, so memoised cards don't re-render on every slide.
+  const refSetters = useRef<((el: HTMLDivElement | null) => void)[]>([]);
+  const setCardRef = (i: number) =>
+    (refSetters.current[i] ??= (el) => {
+      cardRefs.current[i] = el;
+    });
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -71,42 +69,31 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
   useEffect(() => {
     const n = cards.length;
     const stage = stageRef.current;
-    const fx = fxRef.current;
     const aura = auraRef.current;
-    if (!n || !stage || !fx) return undefined;
-    const ctx = fx.getContext('2d');
-    if (!ctx) return undefined;
+    if (!n || !stage) return undefined;
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const particles: Particle[] = [];
+    sizeRef.current = { w: stage.clientWidth, h: stage.clientHeight };
+
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect) {
+        sizeRef.current = { w: rect.width, h: rect.height };
+      }
+    });
+    ro.observe(stage);
+
     let raf = 0;
     let last = performance.now();
     let elapsed = 0;
     let shown = -1;
-    let burstCycle = -1;
     let laidOut = false;
-
-    const burst = (w: number, h: number) => {
-      for (let i = 0; i < 80; i += 1) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 2 + Math.random() * 7;
-        particles.push({
-          x: w / 2,
-          y: h / 2,
-          vx: Math.cos(angle) * speed * 1.4,
-          vy: Math.sin(angle) * speed * 0.8,
-          life: 1,
-          size: 1 + Math.random() * 2.2,
-          rgb: Math.random() < 0.65 ? SHOWCASE_SPARK_GOLD_RGB : SHOWCASE_SPARK_WHITE_RGB,
-        });
-      }
-    };
 
     const frame = (now: number) => {
       const dt = Math.min(now - last, 100);
       last = now;
 
-      // Skip all DOM and canvas work while off-screen, tab hidden or modal open.
+      // Skip all DOM work while off-screen, tab hidden or modal open.
       // The first frame always runs so the cards get their initial layout.
       if (laidOut && (!visibleRef.current || pausedRef.current || document.hidden)) {
         raf = requestAnimationFrame(frame);
@@ -116,13 +103,10 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
 
       if (!pausedRef.current && !document.hidden) elapsed += dt;
 
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (fx.width !== Math.round(w * dpr) || fx.height !== Math.round(h * dpr)) {
-        fx.width = Math.round(w * dpr);
-        fx.height = Math.round(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const { w, h } = sizeRef.current;
+      if (!w || !h) {
+        raf = requestAnimationFrame(frame);
+        return;
       }
 
       const cycle = Math.floor(elapsed / SHOWCASE_CYCLE_MS);
@@ -132,34 +116,36 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
         ? 0
         : reduce
           ? 1
-          : easeInOutCubic((r - SHOWCASE_HOLD_MS) / SHOWCASE_MOVE_MS);
+          : easeInOutSine((r - SHOWCASE_HOLD_MS) / SHOWCASE_MOVE_MS);
       const p = n > 1 ? cycle + fr : 0;
       const pm = p % n;
-      const idx = Math.round(p) % n;
+      // Update title, dots and glow only after the card lands, never mid-slide.
+      const idx = Math.floor(p) % n;
 
       if (idx !== shown) {
         shown = idx;
         setActive(idx);
         aura?.style.setProperty('--ls-ac', SHOWCASE_AURA_COLORS[idx % SHOWCASE_AURA_COLORS.length]);
       }
-      if (moving && burstCycle !== cycle && !reduce) {
-        burstCycle = cycle;
-        burst(w, h);
-      }
-
-      // Wordmark: always visible (same as the reference HTML).
-      // It only slides slightly sideways during the hand-off.
-      const swing = Math.sin(fr * Math.PI);
-      wordRef.current?.style.setProperty('--ls-wx', `${-swing * 5}vw`);
 
       if (progressRef.current) {
         progressRef.current.style.transform = `scaleX(${(r / SHOWCASE_CYCLE_MS).toFixed(3)})`;
       }
 
       // Card size follows the stage so the whole image is always visible.
-      const cw = Math.max(240, Math.min(w * 0.78, 860, h * 0.88 * 1.6));
-      const ch = cw / 1.6;
-      const { x: px, y: py } = pointerRef.current;
+      const cw = Math.round(Math.max(240, Math.min(w * 0.78, 860, h * 0.88 * 1.6)));
+      const ch = Math.round(cw / 1.6);
+      const pt = pointerTargetRef.current;
+      const pc = pointerCurrentRef.current;
+      const lerp = 1 - Math.exp(-dt * 0.012);
+      pc.x += (pt.x - pc.x) * lerp;
+      pc.y += (pt.y - pc.y) * lerp;
+
+      // Float only after landing: a gentle lift and settle that starts and ends at zero.
+      const float =
+        reduce || moving || n < 2
+          ? 0
+          : -10 * Math.sin(Math.PI * easeInOutSine(Math.min(1, r / SHOWCASE_HOLD_MS)));
 
       cardRefs.current.forEach((el, i) => {
         if (!el) return;
@@ -168,57 +154,55 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
         const a = Math.abs(d);
         const focus = Math.max(0, 1 - a);
         const side = d < 0 ? -1 : 1;
-        const bob = reduce ? 0 : Math.sin(elapsed / 900) * 7 * focus;
-        const sway = reduce ? 0 : Math.sin(elapsed / 1300) * 1.5 * focus;
-        const sweep = 0.5 - Math.max(-1, Math.min(1, d)) * 0.7;
+        const bob = a < 0.5 ? float : 0;
+        // Solid while moving; neighbours stay painted (0.001) so they don't pop in.
+        // Same fade and path on both sides.
+        const fade = a > 1.6 ? 0 : Math.max(0.001, Math.min(1, (1 - a) * (d > 0 ? 8 : 4)));
 
-        el.style.width = `${cw}px`;
-        el.style.height = `${ch}px`;
-        el.style.transform =
-          `translate(-50%,-50%) translate3d(${side * a * w * 0.52}px,${bob}px,${-a * 520}px) ` +
-          `rotateY(${-d * 62 + px * 7 * focus}deg) rotateX(${-py * 5 * focus + sway}deg) ` +
-          `scale(${1 - a * 0.16})`;
-        el.style.opacity = String(Math.max(0, Math.min(1, 1.6 - a * 1.7)));
-        el.style.filter = a > 0.02 ? `blur(${(a * 7).toFixed(1)}px)` : 'none';
-        el.style.zIndex = String(100 - Math.round(a * 10));
-        el.style.visibility = a > 1.6 ? 'hidden' : 'visible';
-        el.style.pointerEvents = a < 0.3 ? 'auto' : 'none';
-        el.style.setProperty('--ls-sh', `${(((1.3 - sweep) / 1.6) * 100).toFixed(1)}%`);
-        el.style.setProperty('--ls-so', Math.min(1, a * 2.5).toFixed(2));
-      });
-
-      // Light ring + gold sparks on every hand-off
-      ctx.clearRect(0, 0, w, h);
-      if (moving && !reduce) {
-        ctx.strokeStyle = `rgba(${SHOWCASE_SPARK_GOLD_RGB},${(1 - fr) * 0.6})`;
-        ctx.lineWidth = 1 + (1 - fr) * 4;
-        ctx.beginPath();
-        ctx.ellipse(w / 2, h / 2, fr * w * 0.5, fr * h * 0.42, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      for (let i = particles.length - 1; i >= 0; i -= 1) {
-        const q = particles[i];
-        q.x += q.vx;
-        q.y += q.vy;
-        q.vx *= 0.965;
-        q.vy *= 0.965;
-        q.life -= 0.014;
-        if (q.life <= 0) {
-          particles.splice(i, 1);
-        } else {
-          ctx.fillStyle = `rgba(${q.rgb},${q.life * 0.9})`;
-          ctx.beginPath();
-          ctx.arc(q.x, q.y, q.size, 0, Math.PI * 2);
-          ctx.fill();
+        // Fit the card inside cw x ch using the picture's shape, so no empty bands show.
+        const ratio = Number(el.dataset.ratio) || cw / ch;
+        const boxW = Math.round(Math.min(cw, ch * ratio));
+        const boxKey = `${boxW}x${Math.round(boxW / ratio)}`;
+        if (el.dataset.box !== boxKey) {
+          el.dataset.box = boxKey;
+          el.style.width = `${boxW}px`;
+          el.style.height = `${Math.round(boxW / ratio)}px`;
         }
-      }
+
+        if (fade === 0) {
+          if (el.style.visibility !== 'hidden') {
+            el.style.opacity = '0';
+            el.style.visibility = 'hidden';
+            el.style.pointerEvents = 'none';
+          }
+          return;
+        }
+
+        const shiftX = (side * a * w * 0.48).toFixed(1);
+        const shiftY = bob.toFixed(1);
+        const shiftZ = (-a * 360).toFixed(1);
+        const rotY = (-d * 42 + pc.x * 6 * focus).toFixed(2);
+        const rotX = (-pc.y * 4 * focus + (bob / 12) * 1.4).toFixed(2);
+        const scale = (1 - a * 0.14).toFixed(4);
+
+        el.style.visibility = 'visible';
+        el.style.opacity = fade.toFixed(3);
+        el.style.zIndex = String(100 - Math.round(a * 10));
+        el.style.pointerEvents = a < 0.3 ? 'auto' : 'none';
+        el.style.transform =
+          `translate(-50%,-50%) translate3d(${shiftX}px,${shiftY}px,${shiftZ}px) ` +
+          `rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${scale})`;
+      });
 
       raf = requestAnimationFrame(frame);
     };
 
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [cards, auraRef, wordRef]);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [cards, auraRef]);
 
   const current = cards[Math.min(active, cards.length - 1)];
   const subline = current
@@ -237,41 +221,33 @@ export const ShowcaseStage: React.FC<ShowcaseStageProps> = ({
         className="relative h-showcase-stage-sm md:h-showcase-stage-md lg:h-showcase-stage-lg select-none overflow-hidden perspective-showcase mask-showcase-stage"
         onPointerMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
-          pointerRef.current = {
+          pointerTargetRef.current = {
             x: Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2)),
             y: Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2)),
           };
         }}
         onPointerLeave={() => {
-          pointerRef.current = { x: 0, y: 0 };
+          pointerTargetRef.current = { x: 0, y: 0 };
         }}
       >
         {cards.map((card, i) => (
           <ShowcaseCardSlide
             key={card.cardId}
-            ref={(el) => {
-              cardRefs.current[i] = el;
-            }}
+            ref={setCardRef(i)}
             card={card}
             onSelect={onSelect}
           />
         ))}
-
-        <canvas
-          ref={fxRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-showcase-fx h-full w-full"
-        />
       </div>
 
       {/* caption */}
       {current && (
-        <div className="relative mt-3 md:mt-4 lg:mt-6 flex flex-col items-center px-4 text-center">
+        <div className="relative -mt-1 md:-mt-3 lg:mt-0 flex flex-col items-center px-4 text-center">
           <div key={current.cardId} className="ls-rise flex flex-col items-center">
-            <h3 className="max-w-3xl text-lg font-bold leading-snug text-showcase-ink md:text-showcase-caption">
+            <h3 className="font-['Poppins'] max-w-3xl text-lg font-bold leading-snug text-showcase-ink md:text-showcase-caption">
               {current.title}
             </h3>
-            <p className="mt-1 text-sm text-showcase-muted">
+            <p className="font-['Poppins'] mt-1 text-sm text-showcase-muted">
               {[current.learnerName, subline].filter(Boolean).join('  •  ')}
             </p>
           </div>

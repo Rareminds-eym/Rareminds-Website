@@ -145,7 +145,6 @@ export default {
         '3d': 'preserve-3d',          // Existing 3D transform origin (DO NOT REMOVE)
       },
       boxShadow: {
-        'showcase-card': '0 40px 80px -30px rgba(15,23,42,0.55)',
         'gallery-btn': '0 1px 2px rgba(0,0,0,0.04)',
         'gallery-btn-hover': '0 2px 8px rgba(227,197,131,0.45)',
         'gallery-tab-active': '0 1px 6px rgba(227,197,131,0.55)',

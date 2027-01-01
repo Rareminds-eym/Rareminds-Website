@@ -35,6 +35,7 @@ export const ShowcaseImage: React.FC<ShowcaseImageProps> = ({
       src={effectiveSrc}
       alt={alt}
       loading={loading}
+      decoding="async"
       onLoad={onLoad}
       onError={() => {
         if (!failed) setFailed(true);

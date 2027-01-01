@@ -22,7 +22,6 @@ export interface LearnerShowcaseCard {
   coverImage: string | null;
   year: number | null;
   learnerName: string | null;
-  learnerInitials: string;
   learnerAvatar: string | null;
   organizationName: string | null;
   location: string | null;
@@ -47,7 +46,6 @@ interface RawGalleryPublicationRow {
   gallery_video_url: string | null;
   gallery_approved_at: string | null;
   learnerName?: string | null;
-  learnerInitials?: string | null;
   learnerAvatar?: string | null;
   organizationName?: string | null;
   location?: string | null;
@@ -72,6 +70,10 @@ interface RawGalleryPublicationRow {
     issued_on: string | null;
     enabled: boolean | null;
   } | null;
+}
+
+function formatShowcaseTitle(raw: string): string {
+  return raw.replace(/(^|\s)([a-z])/g, (_, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
 }
 
 function safeExternalUrl(raw?: string | null): string | null {
@@ -197,13 +199,13 @@ export async function fetchApprovedLearnerShowcase(
       coverImage,
       year,
       learnerName: row.learnerName?.trim() || null,
-      learnerInitials: (row.learnerInitials || 'LR').slice(0, 2).toUpperCase(),
       learnerAvatar: safeExternalUrl(row.learnerAvatar),
       organizationName: row.organizationName?.trim() || null,
       location: row.location?.trim() || null,
-      title:
+      title: formatShowcaseTitle(
         (isProject ? project?.title : cert?.title)?.trim() ||
-        (isProject ? 'Untitled Project' : 'Untitled Certificate'),
+          (isProject ? 'Untitled Project' : 'Untitled Certificate'),
+      ),
       description:
         row.gallery_description?.trim() ||
         (isProject ? project?.description?.trim() : cert?.description?.trim()) ||
