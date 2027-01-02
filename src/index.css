@@ -530,5 +530,85 @@
   }
 }
 
+/* === Learner Showcase Gallery (3D stage & aura) === */
+@property --ls-ac {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: theme('colors.showcase.aura-init');
+}
+
+.ls-section {
+  background: radial-gradient(70% 60% at 50% 40%, theme('colors.showcase.aura-soft'), transparent), theme('colors.showcase.surface');
+}
+
+.ls-aura {
+  --ls-ac-gold:   theme('colors.showcase.aura-gold');
+  --ls-ac-teal:   theme('colors.showcase.aura-teal');
+  --ls-ac-rose:   theme('colors.showcase.aura-rose');
+  --ls-ac-indigo: theme('colors.showcase.aura-indigo');
+  background: radial-gradient(60% 55% at 50% 52%, var(--ls-ac), transparent);
+  transition: --ls-ac 1.4s ease;
+}
+
+.ls-card {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+.ls-bg {
+  background-image: radial-gradient(theme('colors.showcase.border') 1.3px, transparent 1.6px);
+  background-size: 30px 30px;
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent);
+  mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent);
+}
+
+.ls-word {
+  color: color-mix(in srgb, theme('colors.showcase.ink-warm') 5%, transparent);
+  -webkit-text-stroke: 2px theme('colors.showcase.border');
+  translate: var(--ls-wx, 0) 0;
+  will-change: transform, translate;
+  backface-visibility: hidden;
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  animation: ls-drift 40s ease-in-out infinite alternate;
+}
+
+.ls-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: theme('colors.showcase.muted');
+  opacity: 0.4;
+  transition: width 0.4s, opacity 0.4s;
+}
+
+.ls-dot.on {
+  width: 26px;
+  opacity: 1;
+  background: theme('colors.showcase.gold');
+}
+
+@keyframes ls-drift {
+  from { transform: translate(-53%, -50%); }
+  to   { transform: translate(-47%, -50%); }
+}
+
+.ls-rise {
+  animation: ls-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ls-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-word, .ls-rise { animation: none; }
+  .ls-aura { transition: none; }
+}
+
 
 
