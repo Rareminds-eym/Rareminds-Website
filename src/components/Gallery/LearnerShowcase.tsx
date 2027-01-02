@@ -16,8 +16,21 @@ export const LearnerShowcase: React.FC = () => {
   const wordRef = useRef<HTMLDivElement>(null);
   const [cards, setCards] = useState<LearnerShowcaseCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pageLoaded, setPageLoaded] = useState(
+    () => typeof document === 'undefined' || document.readyState === 'complete',
+  );
   const [filter, setFilter] = useState<ShowcaseFilter>('all');
   const [selectedCard, setSelectedCard] = useState<LearnerShowcaseCard | null>(null);
+
+  useEffect(() => {
+    if (document.readyState === 'complete') {
+      setPageLoaded(true);
+      return undefined;
+    }
+    const onLoad = () => setPageLoaded(true);
+    window.addEventListener('load', onLoad, { once: true });
+    return () => window.removeEventListener('load', onLoad);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,7 +123,7 @@ export const LearnerShowcase: React.FC = () => {
           </div>
         </div>
 
-        {loading ? (
+        {loading || !pageLoaded ? (
           <div className="h-showcase-stage-sm md:h-showcase-stage-md lg:h-showcase-stage-lg animate-pulse rounded-2xl bg-slate-200/60" />
         ) : visibleCards.length === 0 ? (
           <div className="h-showcase-stage-sm md:h-showcase-stage-md lg:h-showcase-stage-lg flex items-center justify-center rounded-2xl bg-slate-100/50">
