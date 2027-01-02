@@ -2,14 +2,15 @@ import { supabase } from '../lib/supabaseClient';
 import type { CompanySettings } from '../types/companySettings';
 import { normalizeCompanySettings } from '../constants/companySettings';
 
-const COMPANY_SETTINGS_SELECT = 'office_address, city, state, pincode, logo_url';
+const COMPANY_SETTINGS_SELECT =
+  'office_address, city, state, pincode, logo_url, registered_address, registered_city, registered_state, registered_pincode';
 
 export async function getCompanySettings(): Promise<CompanySettings> {
   const { data, error } = await supabase
     .from('company_settings')
     .select(COMPANY_SETTINGS_SELECT)
     .limit(1)
-    .maybeSingle();
+    .maybeSingle<Record<string, unknown>>();
 
   if (error) {
     console.error('Error fetching company settings:', error);

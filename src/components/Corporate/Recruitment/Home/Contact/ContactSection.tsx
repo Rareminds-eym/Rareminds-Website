@@ -2,12 +2,12 @@ import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "./input";
 import { Textarea } from "./textarea";
-import { Phone, Mail, MapPin, Send, CheckCircle2 } from "lucide-react";
+import { Phone, Mail, MapPin, Building2, Send, CheckCircle2 } from "lucide-react";
 import { Icon } from "@iconify/react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabaseClient";
 import { sendEmailNotification } from "@/services/emailBff";
-import { formatCompanyAddressLine } from "@/constants/companySettings";
+import { formatCompanyAddressLine, formatRegisteredAddressLine, hasRegisteredAddress } from "@/constants/companySettings";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 const ContactSection = () => {
@@ -134,10 +134,10 @@ const ContactSection = () => {
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5 }}
             viewport={{ once: true }}
-            className="lg:col-span-3"
+            className="lg:col-span-3 lg:flex lg:flex-col"
           >
-            <div className="bg-white/80 backdrop-blur-sm border border-white/30 rounded-3xl overflow-hidden shadow-xl">
-              <div className="p-8">
+            <div className="bg-white/80 backdrop-blur-sm border border-white/30 rounded-3xl overflow-hidden shadow-xl lg:flex-1 lg:flex lg:flex-col">
+              <div className="p-8 lg:flex-1 lg:flex lg:flex-col">
                 <h3 className="text-2xl font-bold mb-6 flex items-center gap-3 text-gray-800">
                   <span className="bg-corporate-black w-10 h-10 rounded-full flex items-center justify-center text-white">
                     <Mail size={20} />
@@ -148,7 +148,7 @@ const ContactSection = () => {
                 <form
                   ref={formRef}
                   onSubmit={handleSubmit}
-                  className="space-y-6"
+                  className="space-y-6 lg:flex-1 lg:flex lg:flex-col"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
@@ -225,7 +225,7 @@ const ContactSection = () => {
                     </div>
                   </div>
 
-                  <div>
+                  <div className="lg:flex-1 lg:flex lg:flex-col">
                     <label
                       htmlFor="message"
                       className="block mb-2 font-medium text-gray-700"
@@ -238,7 +238,7 @@ const ContactSection = () => {
                       value={formData.message}
                       onChange={handleChange}
                       placeholder="Tell us about your hiring needs or challenges"
-                      className="w-full min-h-[120px] bg-white/50 border-gray-200 text-gray-800 placeholder:text-gray-400"
+                      className="w-full min-h-[120px] lg:flex-1 bg-white/50 border-gray-200 text-gray-800 placeholder:text-gray-400"
                       required
                     />
                   </div>
@@ -328,7 +328,7 @@ const ContactSection = () => {
             className="lg:col-span-2"
           >
             <div className="h-full flex flex-col justify-between gap-6">
-              <div className="bg-white/80 backdrop-blur-sm border border-white/30 rounded-3xl p-8 shadow-xl">
+              <div className="bg-white/80 backdrop-blur-sm border border-white/30 rounded-3xl p-8 shadow-xl lg:flex-1">
                 <h3 className="text-2xl font-bold mb-6 text-gray-800">
                   Get in Touch
                 </h3>
@@ -363,7 +363,7 @@ const ContactSection = () => {
                     </div>
                     <div>
                       <h4 className="font-semibold mb-1 text-gray-800">
-                        Address
+                        Current Office
                       </h4>
                       <p className="text-gray-600 max-w-[300px]">
                         {companySettingsLoading
@@ -379,6 +379,25 @@ const ContactSection = () => {
                       )}
                     </div>
                   </div>
+                  {/* Registered office is optional: shown only after loading, and only when it is set */}
+                  {!companySettingsLoading && hasRegisteredAddress(companySettings) && (
+                    <div className="flex items-start gap-4">
+                      <div className="bg-corporate-black/10 text-corporate-black p-3 rounded-xl">
+                        <Building2 size={24} />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-gray-800">
+                          Registered Office
+                        </h4>
+                        <p className="text-gray-600 max-w-[300px]">
+                          {companySettings.registered_address}
+                        </p>
+                        <p className="text-gray-600">
+                          {formatRegisteredAddressLine(companySettings)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

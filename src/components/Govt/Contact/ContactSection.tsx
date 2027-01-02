@@ -8,6 +8,7 @@ import {
   Phone,
   Mail,
   MapPin,
+  Building2,
   CheckCircle2,
 } from "lucide-react";
 import { Icon } from "@iconify/react";
@@ -15,7 +16,7 @@ import { useToast } from "../../../hooks/use-toast";
 import { sendEmailNotification } from "@/services/emailBff";
 import { AiFillYoutube,AiFillLinkedin } from "react-icons/ai";
 import { FaXTwitter,FaFacebookF } from "react-icons/fa6";
-import { formatCompanyAddressLine } from "@/constants/companySettings";
+import { formatCompanyAddressLine, formatRegisteredAddressLine, hasRegisteredAddress } from "@/constants/companySettings";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 const ContactSection = () => {
@@ -141,8 +142,8 @@ const ContactSection = () => {
             viewport={{ once: true }}
             className="flex"
           >
-            <div className="md:bg-gray-50 backdrop-blur-sm border border-white/30 rounded-3xl overflow-hidden shadow-xl w-full">
-              <div className="p-4 md:p-8">
+            <div className="md:bg-gray-50 backdrop-blur-sm border border-white/30 rounded-3xl overflow-hidden shadow-xl w-full lg:flex lg:flex-col">
+              <div className="p-4 md:p-8 lg:flex-1 lg:flex lg:flex-col">
                 <h3 className="text-2xl font-bold mb-6 flex items-center gap-3 text-gray-800">
                   <span className="bg-black w-10 h-10 rounded-full flex items-center justify-center text-white">
                     <Mail size={20} />
@@ -153,7 +154,7 @@ const ContactSection = () => {
                 <form
                   ref={formRef}
                   onSubmit={handleSubmit}
-                  className="space-y-6"
+                  className="space-y-6 lg:flex-1 lg:flex lg:flex-col"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 text-sm md:text-base gap-4 md:gap-6">
                     <div>
@@ -230,7 +231,7 @@ const ContactSection = () => {
                     </div>
                   </div>
 
-                  <div className="text-sm md:text-base">
+                  <div className="text-sm md:text-base lg:flex-1 lg:flex lg:flex-col">
                     <label
                       htmlFor="message"
                       className="block mb-2 font-medium text-gray-700"
@@ -243,7 +244,7 @@ const ContactSection = () => {
                       value={formData.message}
                       onChange={handleChange}
                       placeholder="Please tell us how we can help you..."
-                      className="w-full min-h-[170px] bg-white/50 border-gray-200 text-gray-800 placeholder:text-gray-400"
+                      className="w-full min-h-[170px] lg:flex-1 bg-white/50 border-gray-200 text-gray-800 placeholder:text-gray-400"
                       required
                     />
                   </div>
@@ -367,7 +368,7 @@ const ContactSection = () => {
                     </div>
                     <div>
                       <h4 className="font-semibold mb-1 text-gray-800">
-                        Address
+                        Current Office
                       </h4>
                       <p className="text-sm md:text-base text-gray-600 max-w-[300px]">
                         {companySettingsLoading
@@ -383,6 +384,25 @@ const ContactSection = () => {
                       )}
                     </div>
                   </div>
+                  {/* Registered office is optional: shown only after loading, and only when it is set */}
+                  {!companySettingsLoading && hasRegisteredAddress(companySettings) && (
+                    <div className="flex items-start gap-4">
+                      <div className="bg-black/10 text-black p-3 rounded-xl">
+                        <Building2 size={24} />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-1 text-gray-800">
+                          Registered Office
+                        </h4>
+                        <p className="text-sm md:text-base text-gray-600 max-w-[300px]">
+                          {companySettings.registered_address}
+                        </p>
+                        <p className="text-gray-600">
+                          {formatRegisteredAddressLine(companySettings)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-8">

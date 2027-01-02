@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   DEFAULT_COMPANY_SETTINGS,
+  formatRegisteredAddressLine,
+  hasRegisteredAddress,
   normalizeCompanySettings,
 } from '../src/constants/companySettings.ts';
 
@@ -11,6 +13,10 @@ const saved = {
   state: ' Karnataka ',
   pincode: ' 570001 ',
   logo_url: ' https://example.com/company-logo.webp ',
+  registered_address: '  12, MG Road  ',
+  registered_city: ' Bengaluru ',
+  registered_state: ' Karnataka ',
+  registered_pincode: ' 560001 ',
 };
 
 test('empty settings use the approved address and bundled logo', () => {
@@ -22,6 +28,8 @@ test('valid dashboard values override defaults and are trimmed', () => {
   assert.deepEqual(normalizeCompanySettings(saved), {
     office_address: 'Updated office', city: 'Mysuru', state: 'Karnataka',
     pincode: '570001', logo_url: 'https://example.com/company-logo.webp',
+    registered_address: '12, MG Road', registered_city: 'Bengaluru',
+    registered_state: 'Karnataka', registered_pincode: '560001',
   });
 });
 
@@ -55,4 +63,49 @@ test('normalization does not mutate defaults or dashboard data', () => {
   normalizeCompanySettings(saved);
   assert.equal(DEFAULT_COMPANY_SETTINGS.city, 'Bengaluru');
   assert.deepEqual(saved, original);
+});
+
+const NOT_SET = { registered_address: '', registered_city: '', registered_state: '', registered_pincode: '' };
+const registeredOf = (settings: Record<string, unknown>) => ({
+  registered_address: settings.registered_address,
+  registered_city: settings.registered_city,
+  registered_state: settings.registered_state,
+  registered_pincode: settings.registered_pincode,
+});
+
+test('an incomplete registered address is treated as not set, with no fallback', () => {
+  for (const invalid of [
+    { registered_address: null }, { registered_address: '   ' }, { registered_address: 42 },
+    { registered_city: '' }, { registered_state: undefined }, { registered_pincode: '12345' },
+    { registered_pincode: 'abcdef' },
+  ]) {
+    const settings = normalizeCompanySettings({ ...saved, ...invalid });
+    assert.deepEqual(registeredOf(settings), NOT_SET);
+    assert.equal(hasRegisteredAddress(settings), false);
+  }
+});
+
+test('no saved settings means no registered address', () => {
+  assert.equal(hasRegisteredAddress(normalizeCompanySettings(null)), false);
+  assert.equal(hasRegisteredAddress(DEFAULT_COMPANY_SETTINGS), false);
+});
+
+test('a complete registered address is shown', () => {
+  assert.equal(hasRegisteredAddress(normalizeCompanySettings(saved)), true);
+});
+
+test('the registered address and the current address are handled separately', () => {
+  const brokenCurrent = normalizeCompanySettings({ ...saved, pincode: '123' });
+  assert.equal(brokenCurrent.office_address, DEFAULT_COMPANY_SETTINGS.office_address);
+  assert.equal(brokenCurrent.registered_address, '12, MG Road');
+  assert.equal(brokenCurrent.registered_pincode, '560001');
+
+  const brokenRegistered = normalizeCompanySettings({ ...saved, registered_pincode: '123' });
+  assert.equal(brokenRegistered.office_address, 'Updated office');
+  assert.equal(brokenRegistered.pincode, '570001');
+  assert.deepEqual(registeredOf(brokenRegistered), NOT_SET);
+});
+
+test('the registered city line uses the current office format', () => {
+  assert.equal(formatRegisteredAddressLine(normalizeCompanySettings(saved)), 'Bengaluru, Karnataka - 560001');
 });
